@@ -11,6 +11,8 @@ SDLC skills and design-governance rules for **ECI Builders**, packaged as a Curs
 | **`/spec-review`** | `/spec-review` | *(Supporting)* Audit a specification for Definition of Ready compliance, placeholders, NFR/security boundaries, and architecture/contract consistency. |
 | **`/plan-review`** | `/plan-review` | *(Supporting)* Audit an implementation plan for bi-directional `[REQ-xx]` ↔ `[TASK-xx]` traceability, cross-repo sequencing, and deterministic acceptance criteria. |
 
+> **New to reviewing generated plans?** Read the [Plan Review Guide](./PLAN-REVIEW-GUIDE.md) for a plain-language walkthrough of plan sections, `[REQ-*]` / `[TASK-*]` / `[GAP-*]` tags, `Ready` vs `Incomplete`, and how to resolve blockers.
+
 ---
 
 ## Installation
