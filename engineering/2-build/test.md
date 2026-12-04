@@ -11,21 +11,21 @@
    - Linked Pull Requests or branches referencing `#<N>`.
    - Local workspace repositories with checked-out or matching `feature/*<N>*` branches (ignoring retired repositories such as `nodeskeleton`).
 
-## 2. `yarn test` Qualification Filter
-**Objective:** Run only repositories whose tests are initiated with `yarn test`, ignoring everything else.
+## 2. Issue-Scoped Test File Resolution & `yarn test` Filter
+**Objective:** Identify only the test files created or modified for the issue in qualifying `yarn test` repositories, without falling back to the full suite.
 
 ### Execution Procedure:
-1. **Inspect Each Touched Repository:** Check for a root `package.json` containing a `"test"` script under `"scripts"` (or verify `yarn test` is the configured test entrypoint).
-2. **Ignore Non-`yarn test` Targets:**
-   - **Only** execute `yarn test`.
-   - Ignore and never substitute other commands or test runners (for example, `yarn unit-test`, `yarn test:unit`, `yarn integration-test`, `npm test`, or SQL/native test scripts).
-   - If a touched repository has no `package.json` or no `"test"` script runnable via `yarn test`, skip it cleanly and record it under **Skipped** (for example, `no "test" script for yarn test`).
+1. **Check `yarn test` Qualification:** In each touched repository, check for a root `package.json` containing a `"test"` script under `"scripts"` runnable via `yarn test`.
+   - **Only** execute `yarn test` — ignore and never substitute other commands or test runners (for example, `yarn unit-test`, `yarn test:unit`, `yarn integration-test`, `npm test`, or SQL/native test scripts).
+   - If a touched repository has no `package.json` or no `"test"` script runnable via `yarn test`, skip it and record it under **Skipped** (`no "test" script for yarn test`).
+2. **Resolve Issue-Specific Test Files:** For each qualifying repository, inspect the issue's linked Pull Requests, commits, or `feature/*<N>*` branch diff against its base branch (`<base>...HEAD`) to list all test files created or modified for `#<N>`.
+3. **No Full-Suite Fallback:** If no test files were created or modified for the issue in a qualifying repository, **do not** run the full `yarn test` suite; skip that repository and record it under **Skipped** (`no issue-specific test files created or modified`).
 
-## 3. Execute `yarn test` & Report Results
-**Objective:** Run `yarn test` across every qualifying repository without modifying code and deliver a clear pass/fail report.
+## 3. Execute Scoped `yarn test` & Report Results
+**Objective:** Run `yarn test <file1> <file2> ...` across qualifying repositories without modifying code and deliver a clear pass/fail/skipped report.
 
 ### Execution Procedure:
-1. **Run `yarn test` (Read-Only):** In each qualifying repository, execute `yarn test` against the issue's checked-out branch without modifying, creating, or reverting any repository files.
+1. **Run Scoped `yarn test` (Read-Only):** In each repository with issue-specific test files, execute `yarn test <file1> <file2> ...` against the issue's checked-out branch without modifying, creating, or reverting any repository files.
 2. **Report Per-Repository Outcomes:** Summarize the results cleanly:
-   - **Passed / Failed:** Repository name, branch checked, exact command (`yarn test`), exit status (`PASS` / `FAIL`), and concise test suite/case summary (with failing test names/errors on failure).
-   - **Skipped:** Any touched repositories ignored because they are not initiated with `yarn test`.
+   - **Passed / Failed:** Repository name, branch checked, exact command run (`yarn test <file1> <file2> ...`), exit status (`PASS` / `FAIL`), and concise test suite/case summary (with failing test names/errors on failure).
+   - **Skipped:** Any touched repositories skipped because they do not use `yarn test` or had no test files created or modified for the issue.
