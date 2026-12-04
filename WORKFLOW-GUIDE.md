@@ -1,0 +1,108 @@
+# Workflow Guide
+
+A plain-language walkthrough of the ECI Builder automation commands—from a raw GitHub issue all the way to a tested **Draft PR**.
+
+---
+
+## 1. The Big Picture
+
+Every feature or bug fix moves through the same predictable sequence:
+
+```text
+  GitHub Issue (#N)
+        │
+        ▼
+  1. /scope <N>        ──▶ Splits overscoped issues into child sub-issues
+        │                  (or hands right-sized issues straight to /plan)
+        ▼
+  2. /plan <N>         ──▶ Writes the Implementation Plan comment on GitHub
+        │                  and labels the issue Ready or Incomplete
+        ▼
+  3. /sync [<N>]       ──▶ Pulls assigned GitHub plans into Bolt Enterprise
+        │                  for review and records the plan-review verdict
+        ▼
+  4. Review & Decisions ─▶ Resolve any [GAP-*] or ADR blockers (see PLAN-REVIEW-GUIDE.md),
+        │                  then re-run /plan <N> (or /sync <N>) until Ready
+        ▼
+  5. /build <N>        ──▶ Creates feature/ branches, implements tasks in order,
+                           runs tests + review gates, and opens Draft PR(s)
+```
+
+*(Note: When you pass only an issue number like `6484`, all commands default to `sierradata/com.sierradata.frontend` unless you specify `owner/repo#<number>`.)*
+
+---
+
+## 2. When to Start Where
+
+You do not always have to start at Step 1. Pick your entry point based on where the issue stands today:
+
+| Starting Point | When to Use It | Example |
+| :--- | :--- | :--- |
+| **Start at `/scope`** | You have a broad, multi-part, or cross-repo GitHub issue that may hide prerequisites, unrelated features, or open blockers. | `/scope 6484` |
+| **Start at `/plan`** | The issue is already focused and well-sized (or you want to plan the past 7 days of open issues), and it needs an `Implementation Plan` comment and readiness check. | `/plan 6585` or `/plan` |
+| **Start at `/sync`** | Plans were already generated and posted on GitHub (for example by `/scope` or daily automation), and you want to pull them into your **Bolt Enterprise** workspace/tracker for review. | `/sync` or `/sync 6585` |
+| **Start at `/build`** | The issue already has an approved `Implementation Plan` labeled **`Ready`** (and any blocking prerequisite PRs/waves have landed). | `/build 6585` |
+
+---
+
+## 3. Step-by-Step Walkthrough
+
+### Step 1: `/scope <issue>` — Size and Split Overscoped Issues
+- **Input:** An individual GitHub issue number or reference (`/scope 6484` or `/scope sierradata/com.sierradata.frontend#6484`).
+- **What it does:**
+  1. Reads the issue body, comments, `labels`, `assignees`, and existing sub-issues, and checks the real code across affected repositories (`sqlgen`, `com.sierradata.backend`, `com.sierradata.frontend`, `com.sierradata.mobile`; ignores `nodeskeleton`).
+  2. **If already right-sized:** Does not split unnecessarily—explains why it fits in one slice and runs `/plan` directly on the issue.
+  3. **If overscoped:** Decomposes it into a **shared foundation/prerequisite slice** (if needed), **independent vertical slices**, and **isolated blocked/deferred slices** so blockers do not hold back ready work.
+  4. Confirms or creates the child issues in GitHub, copies the parent's `assignees` and area/product labels, links every child as a GitHub sub-issue, posts a summary comment on the parent issue, and runs `/plan` on each child (`Ready` or `Incomplete`).
+- **What to check next:** Read the summary comment on the parent issue to see the dependency order, which child issues are already `Ready`, and which ones have isolated blockers.
+
+### Step 2: `/plan <issue>` — Generate or Refresh the Implementation Plan
+- **Input:** A single issue (`/plan 6585`) or no arguments (`/plan`) to batch-plan open issues from the past 7 days that lack an up-to-date plan.
+- **What it produces:**
+  - Audits the real codebases and applies `spec-rules`, `spec-review`, `plan-rules`, and `plan-review` in `Suggest` / `Draft` mode (never edits application code).
+  - Posts a comment on the GitHub issue starting with `# Implementation Plan: ...`, containing the codebase baseline, `[GAP-*]` / `Blocker #*` items, `[REQ-*]` requirements, `[TASK-*]` tasks with acceptance criteria and tests, and cross-repo merge order.
+  - Syncs `docs/issue-<number>-plan.md` and a **For Review** task in **Bolt Enterprise**.
+  - Applies the **`Ready`** label on GitHub if all spec and plan checks pass, or **`Incomplete`** if open blockers or gaps remain.
+- **When to re-run it:** Whenever you answer `[GAP-*]` or ADR questions on the GitHub issue—or whenever the issue requirements change (`Stale`)—re-run `/plan <issue>` so the plan is regenerated from scratch and flipped to **`Ready`**.
+
+### Step 3: `/sync` or `/sync <issue>` — Pull Plans Into Your Workspace & Tracker
+- **Input:**
+  - `/sync` — finds all open GitHub issues assigned to you (`@me`) that already have an `Implementation Plan` comment and skips any already synced/tracked.
+  - `/sync <issue>` — refreshes a specific issue's latest `Implementation Plan` comment without creating duplicate tracker tasks.
+- **What it does:**
+  1. Resolves your GitHub login and pulls the latest `# Implementation Plan` comment from each target issue.
+  2. Saves or updates `docs/issue-<number>-plan.md` in **Bolt Enterprise**.
+  3. Evaluates each plan against `plan-rules` and `plan-review` and records the verdict (`Ready`, `Not Ready`, `Incomplete`, or `Stale`) in the **For Review** task (`internal_notes` + `ready` / `incomplete` tag).
+  4. Prints a concise summary of every synced plan, its verdict, and any open blockers.
+
+### Step 4: Review & Unlock `Ready`
+- Open the synced plan (or the GitHub `Implementation Plan` comment) and review it using the checklist in the **[Plan Review Guide](./PLAN-REVIEW-GUIDE.md)**.
+- If the plan is **`Incomplete`** or **`Ready with Proposed Defaults`**:
+  1. Reply on the GitHub issue (or in Cursor chat) referencing each `[GAP-*]` or `Blocker #*` ID explicitly to answer, confirm, or override.
+  2. Re-run **`/plan <issue>`** to regenerate the plan with your decisions and update the GitHub label to **`Ready`** (or run **`/sync <issue>`** if the updated plan is already on GitHub and just needs to be pulled and re-verified).
+
+### Step 5: `/build <issue>` — Implement the Ready Plan & Open a Draft PR
+- **Preconditions:** The issue's `Implementation Plan` must have a **`Ready`** decision state (and any prerequisite issues or earlier **Waves** it depends on must already be merged or stacked).
+- **What happens if the plan is `Incomplete` (or `Not Ready` / `Stale`):** `/build` **stops immediately** before editing any code and prints the open `[GAP-*]` blockers so you can resolve them first.
+- **What it does when `Ready`:**
+  1. Resolves target repositories and merge/wave order (for example, `com.sierradata.backend` before `com.sierradata.frontend` / `com.sierradata.mobile`, ignoring `nodeskeleton`).
+  2. Creates clean `feature/<short-slug>` branches off `dev` (or a stacked parent PR branch)—never commits directly to `dev` or uses `cursor/`.
+  3. Implements `[TASK-01..N]` in dependency order while following each repository's architecture rules.
+  4. Runs targeted unit/integration tests, typechecks, and linters, then passes mandatory pre-PR review gates (**`bugbot`**, **`security-review`**, and **`business-rule-review`** when touching backend/domain/SQL code).
+  5. Commits, pushes, opens **Draft PR(s)** linked to the issue (`Part of ...` or `Fixes ...`), and outputs a handoff report with PR links, commit SHAs, test results, review-gate outcomes, and any manual follow-ups.
+
+---
+
+## 4. Which Command Should I Run Next?
+
+| Current Issue State | What to Run Next | Why |
+| :--- | :--- | :--- |
+| Brand-new large or multi-repo issue, no plan yet | `/scope <issue>` | Checks if it needs splitting into prerequisite, parallel, and blocked sub-issues before planning. |
+| Focused, single-slice issue with no `Implementation Plan` comment | `/plan <issue>` | Audits the codebases, creates the `Implementation Plan`, and labels it `Ready` or `Incomplete`. |
+| Several open issues from the last 7 days have no plan yet | `/plan` | Batch-plans recent open issues missing an up-to-date `Implementation Plan`. |
+| GitHub issues assigned to you already have `Implementation Plan` comments not in your tracker | `/sync` | Imports new plans into **Bolt Enterprise** and reports their `plan-rules` / `plan-review` verdicts. |
+| A specific GitHub issue's `Implementation Plan` comment was updated externally | `/sync <issue>` | Refreshes `docs/issue-<number>-plan.md` and re-evaluates its verdict without duplicating tasks. |
+| Plan is labeled **`Incomplete`** with open `[GAP-*]` or ADR questions | Post answers on GitHub → `/plan <issue>` | Records your decisions and re-audits the plan from scratch to unlock **`Ready`**. |
+| Plan is **`Ready with Proposed Defaults`** | Confirm or override `[GAP-*]` defaults → `/plan <issue>` *(if overridden)* | Locks in defaults before coding; if all defaults are confirmed, proceed to `/build`. |
+| Plan was modified after approval (**`Stale`**) or failed structural checks (**`Not Ready`**) | `/plan <issue>` | Regenerates and re-reviews the full plan against current requirements. |
+| Plan is labeled **`Ready`** and prerequisites/earlier Waves have landed | `/build <issue>` | Implements tasks on `feature/` branches, passes tests and review gates, and opens Draft PR(s). |
