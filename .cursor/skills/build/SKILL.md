@@ -1,11 +1,16 @@
-# Execute
+---
+name: build
+description: Build a Ready implementation plan for a GitHub issue or synced Bolt Enterprise plan across target repositories on feature/ branches, enforcing repo architecture rules, running targeted tests and lint, passing mandatory pre-PR review gates (bugbot, security-review, business-rule-review), and opening a Draft PR. Use when asked to build or implement an issue or implementation plan (e.g., "/build <issueNumber>", "build <issueNumber>", or "build <plan>").
+---
+
+# Build
 ---
 
 ## 1. Trigger & Pre-Flight
 **Objective:** Verify plan readiness, resolve target repositories and base branches, and isolate work on clean `feature/` branches before writing code.
 
 ### Execution Procedure:
-1. **Trigger Scope:** Activate when asked to execute an issue or implementation plan (for example, `execute <issueNumber>` or `execute <plan>`).
+1. **Trigger Scope:** Activate when asked to build or implement an issue or implementation plan (for example, `/build <issueNumber>`, `build <issueNumber>`, or `build <plan>`).
 2. **Locate & Verify Plan:**
    - Locate the synced plan in the **Bolt Enterprise** project store (`docs/issue-<N>-plan.md`) or the corresponding GitHub `Implementation Plan` comment (keeping both in parity if one was recently updated).
    - Verify the recorded `plan-rules` / `plan-review` decision state is `Ready`.

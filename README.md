@@ -51,11 +51,11 @@ Including `automations` as a folder in a Cursor `.code-workspace` automatically 
                     ▼                              ▼
                  /plan <N>   (or weekly batch via /plan)
                     │
-                    ├── Open blockers / gaps ──▶ Label: Incomplete (stops /execute)
+                    ├── Open blockers / gaps ──▶ Label: Incomplete (stops /build)
                     └── Definition of Ready  ──▶ Label: Ready
                                                       │
                                                       ▼
-                                                  /execute <N>
+                                                  /build <N>
                                                       │ (feature/ branch -> tests/lint
                                                       │  -> bugbot + security + business-rule gates)
                                                       ▼
@@ -127,14 +127,14 @@ Including `automations` as a folder in a Cursor `.code-workspace` automatically 
 
 ---
 
-### 3. `/execute` — Implement Ready Plans & Open Draft PRs
+### 3. `/build` — Implement Ready Plans & Open Draft PRs
 
 **When to use:** Implementing a verified, `Ready` plan across target repositories once all spec and plan blockers are resolved.
 
 **Examples:**
-- `/execute 6585`
-- `execute 6585`
-- `execute docs/issue-6585-plan.md`
+- `/build 6585`
+- `build 6585`
+- `build docs/issue-6585-plan.md`
 
 **Behavior:**
 1. **Pre-Flight Readiness Check:** Locates the synced plan (`docs/issue-<N>-plan.md` or GitHub `Implementation Plan` comment) and verifies the recorded decision state is `Ready`. If the state is `Incomplete`, `Not Ready`, or `Stale`, **stops immediately** before editing code and surfaces the open `[GAP-*]` blockers.
