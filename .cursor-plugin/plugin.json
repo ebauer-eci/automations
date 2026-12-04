@@ -4,5 +4,6 @@
   "description": "SDLC automations for ECI Builders.",
   "author": {
     "name": "Erin Bauer"
-  }
+  },
+  "repository": "https://github.com/ebauer-eci/automations"
 }

@@ -1,0 +1,16 @@
+{
+  "name": "builder-automations",
+  "owner": {
+    "name": "Erin Bauer"
+  },
+  "metadata": {
+    "description": "SDLC automations for ECI Builders."
+  },
+  "plugins": [
+    {
+      "name": "builder-automations",
+      "source": ".",
+      "description": "SDLC automations for ECI Builders."
+    }
+  ]
+}

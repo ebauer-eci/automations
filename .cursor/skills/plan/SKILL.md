@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Author implementation plans for a specified GitHub assignment number or the past week's assignments using project rules and skills (plan-rules, plan-review, spec-rules, spec-review), post each plan as a GitHub issue comment headed with "Implementation Plan", sync it into the Bolt Enterprise Cursor project, and apply ready/incomplete labels and project tags from the analysis verdict. Use when asked to plan an issue, plan the week's assignments, or generate and publish an Implementation Plan.
+description: Author implementation plans for a specified GitHub assignment number or the past week's assignments using project rules and skills (plan-rules, plan-review, spec-rules, spec-review), post each plan as a GitHub issue comment headed with "Implementation Plan", sync it into the Bolt Enterprise Cursor project, and apply Ready/Incomplete labels and project tags from the analysis verdict. Use when asked to plan an issue, plan the week's assignments, or generate and publish an Implementation Plan.
 ---
 
 # Plan
@@ -17,7 +17,7 @@ description: Author implementation plans for a specified GitHub assignment numbe
 **Objective:** Produce a compliant, cross-repo implementation plan grounded in verified codebases and governance rules.
 
 ### Execution Procedure:
-1. **Apply Design Governance:** Load and follow the rules and skills in `rules/` and `skills/` — specifically `spec-rules`, `spec-review`, `plan-rules`, and `plan-review`.
+1. **Apply Design Governance:** Apply the `spec-rules` and `plan-rules` rules alongside the `spec-review` and `plan-review` skills.
 2. **Verify Reality First:** Audit existing schemas, backend OpenAPI/routes, and client caches/APIs across affected repositories before proposing contracts or tasks; never invent unverified endpoints.
 3. **Structure for Mechanical Review (`plan-rules` / `plan-review`):**
    - Extract explicit requirement IDs (`[REQ-xx]`) and map them to discrete tasks (`[TASK-xx]`) via a bi-directional traceability matrix (no self-reported percentage completeness scores).
@@ -43,5 +43,5 @@ description: Author implementation plans for a specified GitHub assignment numbe
 **Objective:** Sync the combined spec and plan analysis verdict to GitHub issue labels and **Bolt Enterprise** project task tags.
 
 ### Execution Procedure:
-1. **`Ready` Verdict:** When both the `spec-rules`/`spec-review` and `plan-rules`/`plan-review` checks result in `Ready`, apply the `ready` label to the GitHub issue (removing `incomplete` if present) and apply the `ready` tag to the task in the **Bolt Enterprise** Cursor project.
-2. **`Incomplete` / `FAIL` Verdict:** When the analysis results in `Incomplete` (or `FAIL`), apply the `incomplete` label to the GitHub issue (removing `ready` if present) and apply the `incomplete` tag to the task in the **Bolt Enterprise** Cursor project.
+1. **`Ready` Verdict:** When both the `spec-rules`/`spec-review` and `plan-rules`/`plan-review` checks result in `Ready`, apply the `Ready` label to the GitHub issue (removing `Incomplete` if present) and apply the `ready` tag to the task in the **Bolt Enterprise** Cursor project.
+2. **`Incomplete` / `FAIL` Verdict:** When the analysis results in `Incomplete` (or `FAIL`), apply the `Incomplete` label to the GitHub issue (removing `Ready` if present) and apply the `incomplete` tag to the task in the **Bolt Enterprise** Cursor project.
