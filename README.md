@@ -6,6 +6,7 @@ SDLC skills and design-governance rules for **ECI Builders**, packaged as a Curs
 | :--- | :--- | :--- |
 | **`/scope`** | `/scope 6484` | Evaluate an individual GitHub issue; if overscoped, split into right-sized child sub-issues, isolate blockers, copy assignees/labels, link sub-issues, and generate child `Implementation Plan`s with `Ready`/`Incomplete` labels. |
 | **`/plan`** | `/plan 6585` or `/plan` | Author and publish a rule-compliant `Implementation Plan` comment for a specific issue (or the past 7 days of open issues), sync to **Bolt Enterprise**, and apply `Ready`/`Incomplete` labels. |
+| **`/sync`** | `/sync` or `/sync 6585` | Pull the latest `Implementation Plan` comments from open GitHub issues assigned to you (or refresh a specific issue), evaluate against `plan-rules` / `plan-review`, sync **For Review** tasks, and report verdicts. |
 | **`/build`** | `/build 6585` | Implement a `Ready` plan on `feature/` branches across target repositories, run targeted tests/lint, pass `bugbot`, `security-review`, and `business-rule-review` gates, and open a Draft PR. |
 | **`/spec-review`** | `/spec-review` | *(Supporting)* Audit a specification for Definition of Ready compliance, placeholders, NFR/security boundaries, and architecture/contract consistency. |
 | **`/plan-review`** | `/plan-review` | *(Supporting)* Audit an implementation plan for bi-directional `[REQ-xx]` ↔ `[TASK-xx]` traceability, cross-repo sequencing, and deterministic acceptance criteria. |
@@ -59,6 +60,7 @@ Including `automations` as a folder in a Cursor `.code-workspace` automatically 
                     ▼                              ▼
                  /plan <N>   (or weekly batch via /plan)
                     │
+                    ├── /sync [<N>] (pull assigned GitHub plans & review verdicts)
                     ├── Open blockers / gaps ──▶ Label: Incomplete (stops /build)
                     └── Definition of Ready  ──▶ Label: Ready
                                                       │
@@ -135,7 +137,31 @@ Including `automations` as a folder in a Cursor `.code-workspace` automatically 
 
 ---
 
-### 3. `/build` — Implement Ready Plans & Open Draft PRs
+### 3. `/sync` — Pull Assigned GitHub Plans & Review Verdicts
+
+**When to use:** Importing newly posted `Implementation Plan` comments from open GitHub issues assigned to you—or refreshing an existing plan file and review verdict for a specific issue.
+
+**Examples:**
+- `/sync` *(pulls all open issues assigned to `@me` with an `Implementation Plan` comment, skipping issues already synced/tracked)*
+- `/sync 6585` *(targeted sync/refresh for a specific issue without creating duplicate tracker tasks)*
+- `sync sierradata/com.sierradata.frontend#6585`
+
+*(Defaults to `sierradata/com.sierradata.frontend` when only an issue number is provided.)*
+
+**Behavior:**
+1. **User & Issue Discovery:** Resolves the current GitHub user (`gh api user --jq .login` or GitHub MCP `get_me`) and fetches open assigned issues (in batch mode, skipping issues already tracked in `for-review`, `in-progress`, `queued`, `done`, or `canceled`).
+2. **Plan Extraction & Storage:** Extracts the latest `Implementation Plan` comment from each target issue and writes/updates `docs/issue-<number>-plan.md` in the **Bolt Enterprise** project store.
+3. **Governance Evaluation:** Audits each plan against `plan-rules` and `plan-review` (traceability, cross-repo seams/sequencing, acceptance criteria, test coverage) and determines its formal decision state (`Ready`, `Not Ready`, `Incomplete`, or `Stale`).
+4. **Tracker Sync & Report:** Creates a **For Review** task linking the `docs/` file (or updates the existing task's `internal_notes` and `ready`/`incomplete` tag on targeted refresh) and reports all synced plans and review verdicts.
+
+**Outputs:**
+- Saved/refreshed `docs/issue-<number>-plan.md` file(s)
+- Synced **For Review** task(s) with verdicts in `internal_notes` and `ready`/`incomplete` tags
+- Summary report of synced plans, review verdicts, and any open blockers
+
+---
+
+### 4. `/build` — Implement Ready Plans & Open Draft PRs
 
 **When to use:** Implementing a verified, `Ready` plan across target repositories once all spec and plan blockers are resolved.
 
