@@ -8,6 +8,7 @@ SDLC skills and design-governance rules for **ECI Builders**, packaged as a Curs
 | **`/plan`** | `/plan 6585` or `/plan` | Author and publish a rule-compliant `Implementation Plan` comment for a specific issue (or the past 7 days of open issues), sync to **Bolt Enterprise**, and apply `Ready`/`Incomplete` labels. |
 | **`/sync`** | `/sync` or `/sync 6585` | Pull the latest `Implementation Plan` comments from open GitHub issues assigned to you (or refresh a specific issue), evaluate against `plan-rules` / `plan-review`, sync **For Review** tasks, and report verdicts. |
 | **`/build`** | `/build 6585` | Implement a `Ready` plan on `feature/` branches across target repositories, run targeted tests/lint, pass `bugbot`, `security-review`, and `business-rule-review` gates, and open a Draft PR. |
+| **`/test`** | `/test 6582` | Run `yarn test` (and only `yarn test`) across every repository touched by a specified issue without modifying code, and report pass/fail results per repo. |
 | **`/spec-review`** | `/spec-review` | *(Supporting)* Audit a specification for Definition of Ready compliance, placeholders, NFR/security boundaries, and architecture/contract consistency. |
 | **`/plan-review`** | `/plan-review` | *(Supporting)* Audit an implementation plan for bi-directional `[REQ-xx]` ↔ `[TASK-xx]` traceability, cross-repo sequencing, and deterministic acceptance criteria. |
 
@@ -71,7 +72,7 @@ Including `automations` as a folder in a Cursor `.code-workspace` automatically 
                                                       │ (feature/ branch -> tests/lint
                                                       │  -> bugbot + security + business-rule gates)
                                                       ▼
-                                                   Draft PR
+                                                   Draft PR  ◀──▶  /test <N> (yarn test per repo)
 ```
 
 ---
@@ -186,6 +187,28 @@ Including `automations` as a folder in a Cursor `.code-workspace` automatically 
 - `feature/<short-slug>` branch(es) pushed to `origin`
 - Draft PR(s) linked to the tracking issue
 - Execution handoff report (PR URLs, SHAs, test/lint results, review-gate outcomes, manual follow-ups)
+
+---
+
+### 5. `/test` — Run `yarn test` Across Issue Repositories
+
+**When to use:** Verifying test suites for a specific issue across the repositories it touches, using strictly `yarn test`.
+
+**Examples:**
+- `/test 6582`
+- `/test #6582`
+- `test sierradata/com.sierradata.frontend#6582`
+
+*(Defaults to `sierradata/com.sierradata.frontend` when only an issue number is provided.)*
+
+**Behavior:**
+1. **Resolve Touched Repositories:** Identifies every repository associated with the issue from its GitHub body/`Implementation Plan` (or `docs/issue-<N>-plan.md`), linked PRs/branches, or workspace repos with matching `feature/*<N>*` branches (ignoring `nodeskeleton`).
+2. **Filter to `yarn test` Only:** Checks each touched repository's `package.json` for a `test` script runnable via `yarn test`. Ignores anything not initiated with `yarn test` (does not substitute other scripts or test runners).
+3. **Run & Report (Read-Only):** Runs `yarn test` in each qualifying repository without modifying code and reports pass/fail results per repo (plus any skipped non-`yarn test` repos).
+
+**Outputs:**
+- Per-repository `yarn test` pass/fail summary (with branch, exit status, and any failure details)
+- List of touched repositories skipped because they do not use `yarn test`
 
 ---
 

@@ -26,6 +26,10 @@ Every feature or bug fix moves through the same predictable sequence:
         ▼
   5. /build <N>        ──▶ Creates feature/ branches, implements tasks in order,
                            runs tests + review gates, and opens Draft PR(s)
+        │
+        ▼
+  6. /test <N> (optional) ▶ Runs `yarn test` across the repos touched by #<N>
+                           (ignores anything not run with `yarn test`)
 ```
 
 *(Note: When you pass only an issue number like `6484`, all commands default to `sierradata/com.sierradata.frontend` unless you specify `owner/repo#<number>`.)*
@@ -91,6 +95,10 @@ You do not always have to start at Step 1. Pick your entry point based on where 
   4. Runs targeted unit/integration tests, typechecks, and linters, then passes mandatory pre-PR review gates (**`bugbot`**, **`security-review`**, and **`business-rule-review`** when touching backend/domain/SQL code).
   5. Commits, pushes, opens **Draft PR(s)** linked to the issue (`Part of ...` or `Fixes ...`), and outputs a handoff report with PR links, commit SHAs, test results, review-gate outcomes, and any manual follow-ups.
 
+### Step 6 (Optional): `/test <issue>` — Re-Run `yarn test` Across Touched Repos
+- **Input:** An issue number (`/test 6582` or `/test #6582`).
+- **What it does:** Resolves the repositories touched by the issue (from its plan, linked PRs/branches, or local `feature/*<issue>*` branches), runs **only** `yarn test` in each repo whose `package.json` defines a `test` script (skipping anything not initiated with `yarn test`), and reports pass/fail results per repo without modifying code.
+
 ---
 
 ## 4. Which Command Should I Run Next?
@@ -106,3 +114,4 @@ You do not always have to start at Step 1. Pick your entry point based on where 
 | Plan is **`Ready with Proposed Defaults`** | Confirm or override `[GAP-*]` defaults → `/plan <issue>` *(if overridden)* | Locks in defaults before coding; if all defaults are confirmed, proceed to `/build`. |
 | Plan was modified after approval (**`Stale`**) or failed structural checks (**`Not Ready`**) | `/plan <issue>` | Regenerates and re-reviews the full plan against current requirements. |
 | Plan is labeled **`Ready`** and prerequisites/earlier Waves have landed | `/build <issue>` | Implements tasks on `feature/` branches, passes tests and review gates, and opens Draft PR(s). |
+| Issue has active `feature/` branches/PRs and you want a clean `yarn test` check | `/test <issue>` | Runs `yarn test` (ignoring non-`yarn test` repos) and reports pass/fail results per repo. |
