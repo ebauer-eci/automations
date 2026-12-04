@@ -1,0 +1,8 @@
+{
+  "name": "builder-automations",
+  "version": "0.1.0",
+  "description": "SDLC automations for ECI Builders.",
+  "author": {
+    "name": "Erin Bauer"
+  }
+}
