@@ -8,8 +8,7 @@ SDLC skills and design-governance rules for **ECI Builders**, packaged as a Curs
 | **`/plan`** | `/plan 6585` or `/plan` | Author and publish a rule-compliant `Implementation Plan` comment for a specific issue (or the past 7 days of open issues), sync to **Bolt Enterprise**, and apply `Ready`/`Incomplete` labels. |
 | **`/sync`** | `/sync` or `/sync 6585` | Pull the latest `Implementation Plan` comments from open GitHub issues assigned to you (or refresh a specific issue), evaluate against `plan-rules` / `plan-review`, sync **For Review** tasks, and report verdicts. |
 | **`/build`** | `/build 6585` | Implement a `Ready` plan on `feature/` branches across target repositories, run targeted tests/lint, pass `bugbot`, `security-review`, and `business-rule-review` gates, and open a Draft PR. |
-| **`/test`** | `/test 6582` | Run `yarn test <file1> <file2> ...` strictly on test files created or modified for a specified issue (no full-suite fallback; skips non-`yarn test` repos) without modifying code. |
-| **`/test-all`** | `/test-all 6582` | Run the full `yarn test` suite across every repository touched by a specified issue (skips non-`yarn test` repos) without modifying code, and report pass/fail results per repo. |
+| **`/test`** | `/test 6582` or `/test 6582 --full` | Run `yarn test` on test files created/modified for an issue (no full-suite fallback), or pass `--full` / `full` to run the full `yarn test` suite across touched repos. |
 | **`/spec-review`** | `/spec-review` | *(Supporting)* Audit a specification for Definition of Ready compliance, placeholders, NFR/security boundaries, and architecture/contract consistency. |
 | **`/plan-review`** | `/plan-review` | *(Supporting)* Audit an implementation plan for bi-directional `[REQ-xx]` ↔ `[TASK-xx]` traceability, cross-repo sequencing, and deterministic acceptance criteria. |
 
@@ -73,7 +72,7 @@ Including `automations` as a folder in a Cursor `.code-workspace` automatically 
                                                       │ (feature/ branch -> tests/lint
                                                       │  -> bugbot + security + business-rule gates)
                                                       ▼
-                                                   Draft PR  ◀──▶  /test <N> (issue test files) | /test-all <N> (full yarn test)
+                                                   Draft PR  ◀──▶  /test <N> [--full] (yarn test)
 ```
 
 ---
@@ -191,48 +190,29 @@ Including `automations` as a folder in a Cursor `.code-workspace` automatically 
 
 ---
 
-### 5. `/test` — Run Issue-Scoped Test Files via `yarn test`
+### 5. `/test` — Run `yarn test` Across Issue Repositories
 
-**When to use:** Quickly running only the test files created or modified for a specific issue across the repositories it touches.
+**When to use:** Running issue-scoped test files created or modified for a specific issue, or running the full `yarn test` suite across touched repos with `full`.
 
 **Examples:**
-- `/test 6582`
+- `/test 6582` *(issue-scoped test files only; no full-suite fallback)*
 - `/test #6582`
+- `/test 6582 --full` *(or `/test 6582 full` — full `yarn test` suite in each qualifying touched repo)*
 - `test sierradata/com.sierradata.frontend#6582`
 
 *(Defaults to `sierradata/com.sierradata.frontend` when only an issue number is provided.)*
 
 **Behavior:**
 1. **Resolve Touched Repositories:** Identifies every repository associated with the issue from its GitHub body/`Implementation Plan` (or `docs/issue-<N>-plan.md`), linked PRs/branches, or workspace repos with matching `feature/*<N>*` branches (ignoring `nodeskeleton`).
-2. **Filter to `yarn test` & Issue Test Files:** Checks each touched repository's `package.json` for a `test` script runnable via `yarn test` (ignoring anything not initiated with `yarn test`), then resolves only the test files created or modified for `#<N>` from its PRs, commits, or `feature/*<N>*` diff.
-3. **No Full-Suite Fallback:** If a qualifying repository has no test files created or modified for the issue, skips it rather than running the full suite.
-4. **Run & Report (Read-Only):** Runs `yarn test <file1> <file2> ...` without modifying code and reports pass/fail/skipped results per repo.
+2. **Filter to `yarn test` Only:** Checks each touched repository's `package.json` for a `test` script runnable via `yarn test` (ignoring anything not initiated with `yarn test`).
+3. **Select Scope (Default vs. `full`):**
+   - **Default (no `full` flag):** Resolves only the test files created or modified for `#<N>` from its PRs, commits, or `feature/*<N>*` diff and runs `yarn test <file1> <file2> ...`. If no issue-specific test files exist in a qualifying repo, skips it rather than falling back to the full suite.
+   - **With `--full` / `full`:** Runs the full `yarn test` suite in every qualifying touched repo.
+4. **Run & Report (Read-Only):** Executes without modifying code and reports pass/fail/skipped results per repo.
 
 **Outputs:**
-- Per-repository `yarn test` pass/fail summary for the issue's test files
-- List of touched repositories skipped (no `yarn test` script or no issue-specific test files)
-
----
-
-### 6. `/test-all` — Run Full `yarn test` Across Touched Repositories
-
-**When to use:** Running the full `yarn test` suite across every repository touched by a specific issue (for example, for broader regression checking before merging).
-
-**Examples:**
-- `/test-all 6582`
-- `/test-all #6582`
-- `test-all sierradata/com.sierradata.frontend#6582`
-
-*(Defaults to `sierradata/com.sierradata.frontend` when only an issue number is provided.)*
-
-**Behavior:**
-1. **Resolve Touched Repositories:** Identifies every repository associated with the issue from its GitHub body/`Implementation Plan` (or `docs/issue-<N>-plan.md`), linked PRs/branches, or workspace repos with matching `feature/*<N>*` branches (ignoring `nodeskeleton`).
-2. **Filter to `yarn test` Only:** Checks each touched repository's `package.json` for a `test` script runnable via `yarn test`. Ignores anything not initiated with `yarn test`.
-3. **Run & Report (Read-Only):** Runs the full `yarn test` suite in each qualifying repository without modifying code and reports pass/fail/skipped results per repo.
-
-**Outputs:**
-- Per-repository full `yarn test` pass/fail summary (with branch, exit status, and any failure details)
-- List of touched repositories skipped because they do not use `yarn test`
+- Per-repository `yarn test` pass/fail summary (with branch, command run, and any failure details)
+- List of touched repositories skipped (no `yarn test` script or, in default mode, no issue-specific test files)
 
 ---
 

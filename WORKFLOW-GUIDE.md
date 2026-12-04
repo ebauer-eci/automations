@@ -28,10 +28,8 @@ Every feature or bug fix moves through the same predictable sequence:
                            runs tests + review gates, and opens Draft PR(s)
         │
         ▼
-  6. /test <N> (optional)     ▶ Runs `yarn test <files>` on test files added/changed for #<N>
-                               (no full-suite fallback; skips non-`yarn test` repos)
-  7. /test-all <N> (optional) ▶ Runs the full `yarn test` suite across repos touched by #<N>
-                               (skips non-`yarn test` repos)
+  6. /test <N> [--full] (optional) ▶ Runs `yarn test <files>` on test files added/changed for #<N>
+                                    (or full `yarn test` across touched repos with `--full`/`full`)
 ```
 
 *(Note: When you pass only an issue number like `6484`, all commands default to `sierradata/com.sierradata.frontend` unless you specify `owner/repo#<number>`.)*
@@ -97,10 +95,10 @@ You do not always have to start at Step 1. Pick your entry point based on where 
   4. Runs targeted unit/integration tests, typechecks, and linters, then passes mandatory pre-PR review gates (**`bugbot`**, **`security-review`**, and **`business-rule-review`** when touching backend/domain/SQL code).
   5. Commits, pushes, opens **Draft PR(s)** linked to the issue (`Part of ...` or `Fixes ...`), and outputs a handoff report with PR links, commit SHAs, test results, review-gate outcomes, and any manual follow-ups.
 
-### Step 6 (Optional): `/test <issue>` or `/test-all <issue>` — Run `yarn test` Without Modifying Code
+### Step 6 (Optional): `/test <issue> [--full]` — Run `yarn test` Without Modifying Code
 - **`/test <issue>`** (`/test 6582` or `/test #6582`): Resolves the repositories touched by the issue, finds the test files created or modified for that issue (from PRs, commits, or `feature/*<issue>*` branches), and runs `yarn test <file1> <file2> ...` in qualifying repos. If no issue-specific test files exist in a repo, it skips that repo instead of falling back to the full suite.
-- **`/test-all <issue>`** (`/test-all 6582` or `/test-all #6582`): Resolves the same touched repositories and runs the full `yarn test` suite in every qualifying repo.
-- Both commands ignore anything not initiated with `yarn test`, never modify code, and report pass/fail/skipped results per repo.
+- **`/test <issue> --full`** (or `/test <issue> full`): Resolves the same touched repositories and runs the full `yarn test` suite in every qualifying repo.
+- Both modes ignore anything not initiated with `yarn test`, never modify code, and report pass/fail/skipped results per repo.
 
 ---
 
@@ -118,4 +116,4 @@ You do not always have to start at Step 1. Pick your entry point based on where 
 | Plan was modified after approval (**`Stale`**) or failed structural checks (**`Not Ready`**) | `/plan <issue>` | Regenerates and re-reviews the full plan against current requirements. |
 | Plan is labeled **`Ready`** and prerequisites/earlier Waves have landed | `/build <issue>` | Implements tasks on `feature/` branches, passes tests and review gates, and opens Draft PR(s). |
 | Issue has active `feature/` branches/PRs and you want to run only its changed test files | `/test <issue>` | Runs `yarn test <files>` on issue test files only (skips repos with no test changes or no `yarn test`). |
-| Issue has active `feature/` branches/PRs and you want full-suite regression coverage | `/test-all <issue>` | Runs the full `yarn test` suite in every qualifying repo touched by the issue. |
+| Issue has active `feature/` branches/PRs and you want full-suite regression coverage | `/test <issue> --full` | Runs the full `yarn test` suite in every qualifying repo touched by the issue (`full` or `--full`). |
