@@ -33,12 +33,14 @@
    - Fix every test, typecheck, and lint failure before proceeding.
 
 ## 3. Standard Pre-PR Review Gates (Mandatory)
-**Objective:** Pass automated bug, security, and clean-architecture review gates against the branch diff before opening a Draft PR.
+**Objective:** Pass automated bug, security, and clean-architecture review gates scoped strictly to the rework branch diff (`origin/dev...HEAD` / `dev...HEAD`) before opening a Draft PR.
 
 ### Execution Procedure:
-1. **`bugbot` Review:** Run **`bugbot`** against the branch diff (`<base>...HEAD`) and resolve any bugs, edge cases, or logic defects found.
-2. **`security-review` Review:** Run **`security-review`** against the branch diff (`<base>...HEAD`) and resolve any security, authorization, or scope-isolation findings.
-3. **`business-rule-review` Review:** Whenever touching backend, domain, application, repository, or SQL code (for example, `com.sierradata.backend`, or client code introducing domain logic), run **`business-rule-review`** against `<base>...HEAD` and resolve all findings until **0 misplaced business rules** remain.
+> **Scope Rule:** All pre-PR reviews (`bugbot`, `security-review`, and `business-rule-review`) **must** be scoped strictly to the rework branch diff (`origin/dev...HEAD` / `dev...HEAD` — or `<base>...HEAD` if branched from another integration branch) rather than reviewing the whole repository.
+
+1. **`bugbot` Review:** Run **`bugbot`** strictly against the rework branch diff (`origin/dev...HEAD` / `dev...HEAD`) and resolve any bugs, edge cases, or logic defects introduced or uncovered in that diff.
+2. **`security-review` Review:** Run **`security-review`** strictly against the rework branch diff (`origin/dev...HEAD` / `dev...HEAD`) and resolve any security, authorization, or scope-isolation findings in that diff.
+3. **`business-rule-review` Review:** Whenever the rework branch touches backend, domain, application, repository, or SQL code (for example, `com.sierradata.backend`, or client code introducing domain logic), run **`business-rule-review`** strictly against `origin/dev...HEAD` / `dev...HEAD` (never the whole repository) and resolve all findings in the diff until **0 misplaced business rules** remain.
 4. **Re-Verify After Fixes:** Re-run affected tests, architecture guards, and lint checks after any review-gate fixes so the final commit is green.
 
 ## 4. Draft PR & Handoff
