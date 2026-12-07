@@ -27,8 +27,11 @@ Every feature or bug fix moves through the same predictable sequence:
   5. /build <N>        ──▶ Creates feature/ branches, implements tasks in order,
                            runs tests + review gates, and opens Draft PR(s)
         │
+        ▼ (if QA / review feedback is posted)
+  6. /rework <N>       ──▶ Analyzes rework comments vs. plan, summarizes missed/out-of-scope
+        │                  fixes, implements on rework/<N>-* off dev, passes gates, opens Draft PR
         ▼
-  6. /test <N> [--full] (optional) ▶ Runs `yarn test <files>` on test files added/changed for #<N>
+  7. /test <N> [--full] (optional) ▶ Runs `yarn test <files>` on test files added/changed for #<N>
                                     (or full `yarn test` across touched repos with `--full`/`full`)
 ```
 
@@ -46,6 +49,7 @@ You do not always have to start at Step 1. Pick your entry point based on where 
 | **Start at `/plan`** | The issue is already focused and well-sized (or you want to plan the past 7 days of open issues), and it needs an `Implementation Plan` comment and readiness check. | `/plan 6585` or `/plan` |
 | **Start at `/sync`** | Plans were already generated and posted on GitHub (for example by `/scope` or daily automation), and you want to pull them into your **Bolt Enterprise** workspace/tracker for review. | `/sync` or `/sync 6585` |
 | **Start at `/build`** | The issue already has an approved `Implementation Plan` labeled **`Ready`** (and any blocking prerequisite PRs/waves have landed). | `/build 6585` |
+| **Run `/rework`** | An issue has post-build QA, tester, or review feedback comments describing fixes needed. | `/rework 6585` |
 
 ---
 
@@ -95,7 +99,15 @@ You do not always have to start at Step 1. Pick your entry point based on where 
   4. Runs targeted unit/integration tests, typechecks, and linters, then passes mandatory pre-PR review gates (**`bugbot`**, **`security-review`**, and **`business-rule-review`** when touching backend/domain/SQL code).
   5. Commits, pushes, opens **Draft PR(s)** linked to the issue (`Part of ...` or `Fixes ...`), and outputs a handoff report with PR links, commit SHAs, test results, review-gate outcomes, and any manual follow-ups.
 
-### Step 6 (Optional): `/test <issue> [--full]` — Run `yarn test` Without Modifying Code
+### Step 6: `/rework <issue>` — Address Rework & QA Feedback
+- **Input:** An issue number or reference (`/rework 6585`, `/rework #6585`, or `/rework sierradata/com.sierradata.frontend#6585`).
+- **What it does:**
+  1. Loads the issue, its `Implementation Plan` comment (and/or `docs/issue-<N>-plan.md`), and the rework feedback comment(s).
+  2. Writes an easy-to-understand summary of the **Requested Fixes** and **Why Each Was Missed** (missed requirement, edge case, wrong assumption, or explicitly **out of scope** relative to the original plan—calling out out-of-scope items clearly while still implementing them).
+  3. Creates a `rework/<issueNumber>-<short-slug>` branch off `dev` (never commits directly to `dev`).
+  4. Implements the fixes, updates/adds tests, runs targeted tests/lint, passes **`bugbot`**, **`security-review`**, and **`business-rule-review`** (for backend/domain/SQL), and opens a **Draft PR** containing the summary and fix details.
+
+### Step 7 (Optional): `/test <issue> [--full]` — Run `yarn test` Without Modifying Code
 - **`/test <issue>`** (`/test 6582` or `/test #6582`): Resolves the repositories touched by the issue, finds the test files created or modified for that issue (from PRs, commits, or `feature/*<issue>*` branches), and runs `yarn test <file1> <file2> ...` in qualifying repos. If no issue-specific test files exist in a repo, it skips that repo instead of falling back to the full suite.
 - **`/test <issue> --full`** (or `/test <issue> full`): Resolves the same touched repositories and runs the full `yarn test` suite in every qualifying repo.
 - Both modes ignore anything not initiated with `yarn test`, never modify code, and report pass/fail/skipped results per repo.
@@ -115,5 +127,6 @@ You do not always have to start at Step 1. Pick your entry point based on where 
 | Plan is **`Ready with Proposed Defaults`** | Confirm or override `[GAP-*]` defaults → `/plan <issue>` *(if overridden)* | Locks in defaults before coding; if all defaults are confirmed, proceed to `/build`. |
 | Plan was modified after approval (**`Stale`**) or failed structural checks (**`Not Ready`**) | `/plan <issue>` | Regenerates and re-reviews the full plan against current requirements. |
 | Plan is labeled **`Ready`** and prerequisites/earlier Waves have landed | `/build <issue>` | Implements tasks on `feature/` branches, passes tests and review gates, and opens Draft PR(s). |
+| Issue has QA or review rework feedback comments | `/rework <issue>` | Summarizes requested fixes & why each was missed (including out-of-scope items), fixes on `rework/<issue>-*`, passes gates, and opens a Draft PR. |
 | Issue has active `feature/` branches/PRs and you want to run only its changed test files | `/test <issue>` | Runs `yarn test <files>` on issue test files only (skips repos with no test changes or no `yarn test`). |
 | Issue has active `feature/` branches/PRs and you want full-suite regression coverage | `/test <issue> --full` | Runs the full `yarn test` suite in every qualifying repo touched by the issue (`full` or `--full`). |

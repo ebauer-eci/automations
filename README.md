@@ -8,6 +8,7 @@ SDLC skills and design-governance rules for **ECI Builders**, packaged as a Curs
 | **`/plan`** | `/plan 6585` or `/plan` | Author and publish a rule-compliant `Implementation Plan` comment for a specific issue (or the past 7 days of open issues), sync to **Bolt Enterprise**, and apply `Ready`/`Incomplete` labels. |
 | **`/sync`** | `/sync` or `/sync 6585` | Pull the latest `Implementation Plan` comments from open GitHub issues assigned to you (or refresh a specific issue), evaluate against `plan-rules` / `plan-review`, sync **For Review** tasks, and report verdicts. |
 | **`/build`** | `/build 6585` | Implement a `Ready` plan on `feature/` branches across target repositories, run targeted tests/lint, pass `bugbot`, `security-review`, and `business-rule-review` gates, and open a Draft PR. |
+| **`/rework`** | `/rework 6585` | Address rework/QA feedback on an issue, summarize requested fixes and why each was missed (including out-of-scope items), implement fixes on a `rework/<issueNumber>` branch off `dev`, pass pre-PR gates, and open a Draft PR. |
 | **`/test`** | `/test 6582` or `/test 6582 --full` | Run `yarn test` on test files created/modified for an issue (no full-suite fallback), or pass `--full` / `full` to run the full `yarn test` suite across touched repos. |
 | **`/spec-review`** | `/spec-review` | *(Supporting)* Audit a specification for Definition of Ready compliance, placeholders, NFR/security boundaries, and architecture/contract consistency. |
 | **`/plan-review`** | `/plan-review` | *(Supporting)* Audit an implementation plan for bi-directional `[REQ-xx]` ↔ `[TASK-xx]` traceability, cross-repo sequencing, and deterministic acceptance criteria. |
@@ -73,6 +74,13 @@ Including `automations` as a folder in a Cursor `.code-workspace` automatically 
                                                       │  -> bugbot + security + business-rule gates)
                                                       ▼
                                                    Draft PR  ◀──▶  /test <N> [--full] (yarn test)
+                                                      │
+                                                      ▼ (if QA/review feedback)
+                                                  /rework <N>
+                                                      │ (rework/<N>-* branch -> root-cause summary
+                                                      │  -> fixes + gates -> Draft PR)
+                                                      ▼
+                                                   Draft PR
 ```
 
 ---
@@ -190,7 +198,32 @@ Including `automations` as a folder in a Cursor `.code-workspace` automatically 
 
 ---
 
-### 5. `/test` — Run `yarn test` Across Issue Repositories
+### 5. `/rework` — Address Post-Build & QA Feedback
+
+**When to use:** Addressing QA, tester, or reviewer rework feedback on an issue after an initial build or PR.
+
+**Examples:**
+- `/rework 6585`
+- `/rework #6585`
+- `rework sierradata/com.sierradata.frontend#6585`
+
+*(Defaults to `sierradata/com.sierradata.frontend` when only an issue number is provided.)*
+
+**Behavior:**
+1. **Context & Rework Analysis:** Loads the GitHub issue, its `Implementation Plan` comment (and/or synced `docs/issue-<N>-plan.md`), and the rework feedback comment(s). Writes an easy-to-understand summary of the **Requested Fixes** and **Why Each Was Missed** (missed requirement, edge case, wrong assumption, or explicitly **out of scope** relative to the original plan—noting out-of-scope items clearly while still implementing them).
+2. **Branch Setup:** Resolves target repositories and creates a `rework/<issueNumber>-<short-slug>` branch off `dev` / the repo's integration branch (never committing directly to `dev` or using `cursor/`).
+3. **Implementation & Verification:** Implements every requested fix in dependency order while enforcing repository architecture rules, adds/updates tests, and runs targeted tests, typechecks, and linters.
+4. **Mandatory Pre-PR Review Gates:** Runs **`bugbot`**, **`security-review`**, and (when touching backend/domain/SQL or domain logic) **`business-rule-review`** against `<base>...HEAD`, re-verifying checks after fixes.
+5. **Commit, Push & Draft PR:** Commits and pushes `rework/<issueNumber>-<short-slug>`, opens a **Draft PR** (`draft: true`) with the rework summary and fix details, and delivers a final handoff report.
+
+**Outputs:**
+- `rework/<issueNumber>-<short-slug>` branch(es) pushed to `origin`
+- Draft PR(s) with requested fixes, root-cause summary, and fix details
+- Execution handoff report (PR URLs, SHAs, rework summary, test/lint results, review-gate outcomes, manual follow-ups)
+
+---
+
+### 6. `/test` — Run `yarn test` Across Issue Repositories
 
 **When to use:** Running issue-scoped test files created or modified for a specific issue, or running the full `yarn test` suite across touched repos with `full`.
 
