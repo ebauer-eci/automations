@@ -51,7 +51,31 @@ SDLC skills and design-governance rules for **ECI Builders**, packaged as a Curs
 
 ## Core Workflow Skills
 
-### 1. `/scope` — Evaluate & Decompose Issues
+### 1. `/sync` — Pull Assigned GitHub Plans & Review Verdicts
+
+**When to use:** Importing newly posted `Implementation Plan` comments from open GitHub issues assigned to you—or refreshing an existing plan file and review verdict for a specific issue.
+
+**Examples:**
+- `/sync` *(pulls all open issues assigned to `@me` with an `Implementation Plan` comment, skipping issues already synced/tracked)*
+- `/sync 6585` *(targeted sync/refresh for a specific issue without creating duplicate tracker tasks)*
+- `sync sierradata/com.sierradata.frontend#6585`
+
+*(Defaults to `sierradata/com.sierradata.frontend` when only an issue number is provided.)*
+
+**Behavior:**
+1. **User & Issue Discovery:** Resolves the current GitHub user (`gh api user --jq .login` or GitHub MCP `get_me`) and fetches open assigned issues (in batch mode, skipping issues already tracked in `for-review`, `in-progress`, `queued`, `done`, or `canceled`).
+2. **Plan Extraction & Storage:** Extracts the latest `Implementation Plan` comment from each target issue and writes/updates `docs/issue-<number>-plan.md` in the **Bolt Enterprise** project store.
+3. **Governance Evaluation:** Audits each plan against `plan-rules` and `plan-review` (traceability, cross-repo seams/sequencing, acceptance criteria, test coverage) and determines its formal decision state (`Ready`, `Not Ready`, `Incomplete`, or `Stale`).
+4. **Tracker Sync & Report:** Creates a **For Review** task linking the `docs/` file (or updates the existing task's `internal_notes` and `ready`/`incomplete` tag on targeted refresh) and reports all synced plans and review verdicts.
+
+**Outputs:**
+- Saved/refreshed `docs/issue-<number>-plan.md` file(s)
+- Synced **For Review** task(s) with verdicts in `internal_notes` and `ready`/`incomplete` tags
+- Summary report of synced plans, review verdicts, and any open blockers
+
+---
+
+### 2. `/scope` — Evaluate & Decompose Issues
 
 **When to use:** Starting from an unassigned/unscoped GitHub issue—especially large cross-repo specs—before committing to implementation planning.
 
@@ -81,7 +105,7 @@ SDLC skills and design-governance rules for **ECI Builders**, packaged as a Curs
 
 ---
 
-### 2. `/plan` — Author & Publish Implementation Plans
+### 3. `/plan` — Author & Publish Implementation Plans
 
 **When to use:** Creating or refreshing a rule-compliant `Implementation Plan` for a single issue or catching up on open assignments from the past week.
 
@@ -109,30 +133,6 @@ SDLC skills and design-governance rules for **ECI Builders**, packaged as a Curs
 - GitHub comment beginning with `# Implementation Plan`
 - Synced `docs/issue-<number>-plan.md` + **For Review** task in **Bolt Enterprise**
 - `Ready` or `Incomplete` GitHub label and matching project tag
-
----
-
-### 3. `/sync` — Pull Assigned GitHub Plans & Review Verdicts
-
-**When to use:** Importing newly posted `Implementation Plan` comments from open GitHub issues assigned to you—or refreshing an existing plan file and review verdict for a specific issue.
-
-**Examples:**
-- `/sync` *(pulls all open issues assigned to `@me` with an `Implementation Plan` comment, skipping issues already synced/tracked)*
-- `/sync 6585` *(targeted sync/refresh for a specific issue without creating duplicate tracker tasks)*
-- `sync sierradata/com.sierradata.frontend#6585`
-
-*(Defaults to `sierradata/com.sierradata.frontend` when only an issue number is provided.)*
-
-**Behavior:**
-1. **User & Issue Discovery:** Resolves the current GitHub user (`gh api user --jq .login` or GitHub MCP `get_me`) and fetches open assigned issues (in batch mode, skipping issues already tracked in `for-review`, `in-progress`, `queued`, `done`, or `canceled`).
-2. **Plan Extraction & Storage:** Extracts the latest `Implementation Plan` comment from each target issue and writes/updates `docs/issue-<number>-plan.md` in the **Bolt Enterprise** project store.
-3. **Governance Evaluation:** Audits each plan against `plan-rules` and `plan-review` (traceability, cross-repo seams/sequencing, acceptance criteria, test coverage) and determines its formal decision state (`Ready`, `Not Ready`, `Incomplete`, or `Stale`).
-4. **Tracker Sync & Report:** Creates a **For Review** task linking the `docs/` file (or updates the existing task's `internal_notes` and `ready`/`incomplete` tag on targeted refresh) and reports all synced plans and review verdicts.
-
-**Outputs:**
-- Saved/refreshed `docs/issue-<number>-plan.md` file(s)
-- Synced **For Review** task(s) with verdicts in `internal_notes` and `ready`/`incomplete` tags
-- Summary report of synced plans, review verdicts, and any open blockers
 
 ---
 
