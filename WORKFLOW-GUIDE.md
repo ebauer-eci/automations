@@ -107,7 +107,15 @@ You do not always have to start at Step 1. Pick your entry point based on where 
   3. Creates `rework/<issue-number>-<short-slug>` per independent issue (or `rework/<issue1>-<issue2>` / `rework/<primary-issue>-and-more` when multiple issues share overlapping changes in a repo) off `dev` (never commits directly to `dev`).
   4. Implements the fixes, updates/adds tests, runs targeted tests/lint, passes **`bugbot`**, **`security-review`**, and **`business-rule-review`** (for backend/domain/SQL) strictly scoped to `origin/dev...HEAD` / `dev...HEAD`, and opens **Draft PR(s)** containing the summary and fix details.
 
-### Step 7 (Optional): `/test <issue> [--full]` — Run `yarn test` Without Modifying Code
+### Step 7: `/review [rework] <prNumber>` — Check Out PR Feature or Rework Branches
+- **Input:** A PR number, `owner/repo#<prNumber>`, or PR URL (`/review 1234`, `/review rework 1234`, or `review 1234`).
+- **What it does:**
+  1. Resolves the PR (and any linked multi-repo sibling PRs) across `~/projects/com.sierradata/*`.
+  2. Checks `git status --porcelain` first and refuses to switch branches in any repo with uncommitted changes.
+  3. Fetches `origin` and checks out (with `--ff-only`) the PR's feature branch—or, with `rework`, the associated `rework/<issueNumber>-...` branch.
+- *(Note: Because Cursor has a built-in `~/.cursor/skills-cursor/review/SKILL.md` for Bugbot/Security Review, include the PR number or `rework <prNumber>` rather than bare `/review`.)*
+
+### Step 8 (Optional): `/test <issue> [--full]` — Run `yarn test` Without Modifying Code
 - **`/test <issue>`** (`/test 6582` or `/test #6582`): Resolves the repositories touched by the issue, finds the test files created or modified for that issue (from PRs, commits, or `feature/*<issue>*` branches), and runs `yarn test <file1> <file2> ...` in qualifying repos. If no issue-specific test files exist in a repo, it skips that repo instead of falling back to the full suite.
 - **`/test <issue> --full`** (or `/test <issue> full`): Resolves the same touched repositories and runs the full `yarn test` suite in every qualifying repo.
 - Both modes ignore anything not initiated with `yarn test`, never modify code, and report pass/fail/skipped results per repo.
@@ -128,5 +136,7 @@ You do not always have to start at Step 1. Pick your entry point based on where 
 | Plan was modified after approval (**`Stale`**) or failed structural checks (**`Not Ready`**) | `/plan <issue>` | Regenerates and re-reviews the full plan against current requirements. |
 | Plan is labeled **`Ready`** and prerequisites/earlier Waves have landed | `/build <issue>` | Implements tasks on `feature/` branches, passes tests and review gates, and opens Draft PR(s). |
 | Issue(s) have QA or review rework feedback comments | `/rework <issues>` | Summarizes per-issue requested fixes & why each was missed (including out-of-scope items), fixes on `rework/<issue>` (or grouped `rework/<issue1>-<issue2>`), passes branch-diff gates, and opens Draft PR(s). |
+| You want to check out a PR's feature branch locally across workspace repos | `/review <prNumber>` | Safely guards dirty working trees, fetches `origin`, and checks out the PR branch(es). |
+| You want to check out the `rework/` branch associated with a PR | `/review rework <prNumber>` | Resolves and checks out the `rework/<issueNumber>-...` branch(es) linked to that PR. |
 | Issue has active `feature/` branches/PRs and you want to run only its changed test files | `/test <issue>` | Runs `yarn test <files>` on issue test files only (skips repos with no test changes or no `yarn test`). |
 | Issue has active `feature/` branches/PRs and you want full-suite regression coverage | `/test <issue> --full` | Runs the full `yarn test` suite in every qualifying repo touched by the issue (`full` or `--full`). |

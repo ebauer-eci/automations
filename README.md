@@ -9,6 +9,7 @@ SDLC skills and design-governance rules for **ECI Builders**, packaged as a Curs
 | **`/sync`** | `/sync` or `/sync 6585` | Pull the latest `Implementation Plan` comments from open GitHub issues assigned to you (or refresh a specific issue), evaluate against `plan-rules` / `plan-review`, sync **For Review** tasks, and report verdicts. |
 | **`/build`** | `/build 6585` | Implement a `Ready` plan on `feature/` branches across target repositories, run targeted tests/lint, pass `bugbot`, `security-review`, and `business-rule-review` gates, and open a Draft PR. |
 | **`/rework`** | `/rework 6585` or `/rework 6483 6484` | Address rework/QA feedback on one or more issues, produce a per-issue summary of requested fixes and why each was missed (including out-of-scope items), implement fixes on `rework/<issue-number>` (or grouped `rework/<issue1>-<issue2>`) off `dev`, pass branch-diff-scoped pre-PR gates, and open Draft PR(s). |
+| **`/review`** | `/review 1234` or `/review rework 1234` | Resolve a PR (or its associated `rework/<issueNumber>-...` branch) across `~/projects/com.sierradata/*` workspace repos, guard against dirty working trees/diverged branches, fetch, and check out the branch(es). |
 | **`/test`** | `/test 6582` or `/test 6582 --full` | Run `yarn test` on test files created/modified for an issue (no full-suite fallback), or pass `--full` / `full` to run the full `yarn test` suite across touched repos. |
 | **`/spec-review`** | `/spec-review` | *(Supporting)* Audit a specification for Definition of Ready compliance, placeholders, NFR/security boundaries, and architecture/contract consistency. |
 | **`/plan-review`** | `/plan-review` | *(Supporting)* Audit an implementation plan for bi-directional `[REQ-xx]` ↔ `[TASK-xx]` traceability, cross-repo sequencing, and deterministic acceptance criteria. |
@@ -225,7 +226,29 @@ Including `automations` as a folder in a Cursor `.code-workspace` automatically 
 
 ---
 
-### 6. `/test` — Run `yarn test` Across Issue Repositories
+### 6. `/review` — Check Out PR Feature or Rework Branches
+
+**When to use:** Checking out a PR's `feature/` branch (or its associated `rework/` branch) across local workspace repositories (`~/projects/com.sierradata/*`) to inspect or test changes.
+
+**Examples:**
+- `/review 1234` *(or `/review #1234`, `/review owner/repo#1234`, or a full PR URL)*
+- `/review rework 1234` *(checks out the `rework/<issueNumber>-...` branch associated with PR `#1234`)*
+- `review 1234` / `review rework 1234`
+
+> **Built-in `/review` Precedence Note:** Cursor ships a built-in `~/.cursor/skills-cursor/review/SKILL.md` (`disable-model-invocation: true`) that prompts for Bugbot vs. Security Review when invoked as bare `/review`. Always include a PR number (`/review 1234` or `/review rework 1234`)—or invoke in natural language (`review 1234`)—so the workspace/plugin skill resolves the PR checkout flow cleanly.
+
+**Behavior:**
+1. **PR & Multi-Repo Resolution:** Resolves the PR across `~/projects/com.sierradata/*` (ignoring `nodeskeleton`) and any sibling multi-repo PRs linked via the PR body or tracking issue.
+2. **Mode Selection:** Targets the PR's `head.ref` feature branch by default, or resolves the `rework/<issueNumber>-...` branch/PR when `rework` is specified (stopping if no `rework/` branch exists).
+3. **Dirty Tree & Divergence Guard:** Checks `git status --porcelain` before switching branches—never discarding or resetting uncommitted changes—fetches `origin`, and fast-forwards (`git pull --ff-only`) if a local branch already exists.
+
+**Outputs:**
+- Checked-out PR feature or `rework/` branch(es) across target workspace repo(s)
+- Summary of PR URL(s), linked issue(s), branch name(s), `HEAD` SHA(s), and any repos blocked by dirty working trees
+
+---
+
+### 7. `/test` — Run `yarn test` Across Issue Repositories
 
 **When to use:** Running issue-scoped test files created or modified for a specific issue, or running the full `yarn test` suite across touched repos with `full`.
 
