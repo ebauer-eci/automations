@@ -27,8 +27,11 @@ Every feature or bug fix moves through the same predictable sequence:
   5. /build <N>        ──▶ Creates feature/ branches, implements tasks in order,
      (or /build rework <N...>)  runs tests + business-rule-review, and opens Draft PR(s)
         │
-        ├──▶ /review <N>          (runs diff-scoped bugbot + security-review for #<N>)
-        └──▶ /test <N> [--full]   (runs yarn test <files> or full yarn test)
+        ▼
+  6. /review <N>       ──▶ Runs diff-scoped bugbot + security-review for #<N>
+        │
+        ▼
+  7. /test <N> [--full] ─▶ Runs yarn test <files> (or full yarn test with --full/full)
 ```
 
 *(Note: When you pass only an issue number like `6484`, all commands default to `sierradata/com.sierradata.frontend` unless you specify `owner/repo#<number>`.)*
@@ -101,7 +104,7 @@ You do not always have to start at Step 1. Pick your entry point based on where 
   2. Runs **`bugbot`** and **`security-review`** strictly scoped to `origin/dev...HEAD` / `dev...HEAD` (never the whole repository) and reports findings per repo.
 - *(Note: Because Cursor has a built-in `~/.cursor/skills-cursor/review/SKILL.md` that prompts for Bugbot vs. Security Review on bare `/review`, pass `<issueNumber>` to run both for the issue.)*
 
-### Step 7 (Optional): `/test <issue> [--full]` — Run `yarn test` Without Modifying Code
+### Step 7: `/test <issue> [--full]` — Run `yarn test` Without Modifying Code
 - **`/test <issue>`** (`/test 6582` or `/test #6582`): Resolves the repositories touched by the issue, finds the test files created or modified for that issue (from PRs, commits, or `feature/*<issue>*` branches), and runs `yarn test <file1> <file2> ...` in qualifying repos. If no issue-specific test files exist in a repo, it skips that repo instead of falling back to the full suite.
 - **`/test <issue> --full`** (or `/test <issue> full`): Resolves the same touched repositories and runs the full `yarn test` suite in every qualifying repo.
 - Both modes ignore anything not initiated with `yarn test`, never modify code, and report pass/fail/skipped results per repo.
