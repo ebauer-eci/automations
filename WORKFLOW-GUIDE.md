@@ -25,14 +25,11 @@ Every feature or bug fix moves through the same predictable sequence:
         │                  then re-run /plan <N> (or /sync <N>) until Ready
         ▼
   5. /build <N>        ──▶ Creates feature/ branches, implements tasks in order,
-                           runs tests + review gates, and opens Draft PR(s)
+     (or /build rework <N...>)  runs tests + business-rule-review, and opens Draft PR(s)
         │
-        ▼ (if QA / review feedback is posted)
-  6. /rework <N>       ──▶ Analyzes rework comments vs. plan, summarizes missed/out-of-scope
-        │                  fixes, implements on rework/<N>-* off dev, passes gates, opens Draft PR
-        ▼
-  7. /test <N> [--full] (optional) ▶ Runs `yarn test <files>` on test files added/changed for #<N>
-                                    (or full `yarn test` across touched repos with `--full`/`full`)
+        ├──▶ /review <N>          (runs diff-scoped bugbot + security-review for #<N>)
+        ├──▶ /rework [rework] <PR> (checks out PR feature or rework branch locally)
+        └──▶ /test <N> [--full]    (runs yarn test <files> or full yarn test)
 ```
 
 *(Note: When you pass only an issue number like `6484`, all commands default to `sierradata/com.sierradata.frontend` unless you specify `owner/repo#<number>`.)*
@@ -48,8 +45,9 @@ You do not always have to start at Step 1. Pick your entry point based on where 
 | **Start at `/scope`** | You have a broad, multi-part, or cross-repo GitHub issue that may hide prerequisites, unrelated features, or open blockers. | `/scope 6484` |
 | **Start at `/plan`** | The issue is already focused and well-sized (or you want to plan the past 7 days of open issues), and it needs an `Implementation Plan` comment and readiness check. | `/plan 6585` or `/plan` |
 | **Start at `/sync`** | Plans were already generated and posted on GitHub (for example by `/scope` or daily automation), and you want to pull them into your **Bolt Enterprise** workspace/tracker for review. | `/sync` or `/sync 6585` |
-| **Start at `/build`** | The issue already has an approved `Implementation Plan` labeled **`Ready`** (and any blocking prerequisite PRs/waves have landed). | `/build 6585` |
-| **Run `/rework`** | An issue has post-build QA, tester, or review feedback comments describing fixes needed. | `/rework 6585` |
+| **Start at `/build`** | The issue already has an approved `Implementation Plan` labeled **`Ready`** (or use `/build rework <issues>` when addressing QA/review rework feedback). | `/build 6585` or `/build rework 6585` |
+| **Run `/rework`** | You want to check out a PR's feature branch (or its `rework/` branch) locally across workspace repos. | `/rework 1234` or `/rework rework 1234` |
+| **Run `/review`** | You want to run diff-scoped `bugbot` and `security-review` for an issue across touched repos. | `/review 6585` |
 
 ---
 
@@ -89,31 +87,28 @@ You do not always have to start at Step 1. Pick your entry point based on where 
   1. Reply on the GitHub issue (or in Cursor chat) referencing each `[GAP-*]` or `Blocker #*` ID explicitly to answer, confirm, or override.
   2. Re-run **`/plan <issue>`** to regenerate the plan with your decisions and update the GitHub label to **`Ready`** (or run **`/sync <issue>`** if the updated plan is already on GitHub and just needs to be pulled and re-verified).
 
-### Step 5: `/build <issue>` — Implement the Ready Plan & Open a Draft PR
-- **Preconditions:** The issue's `Implementation Plan` must have a **`Ready`** decision state (and any prerequisite issues or earlier **Waves** it depends on must already be merged or stacked).
-- **What happens if the plan is `Incomplete` (or `Not Ready` / `Stale`):** `/build` **stops immediately** before editing any code and prints the open `[GAP-*]` blockers so you can resolve them first.
-- **What it does when `Ready`:**
-  1. Resolves target repositories and merge/wave order (for example, `com.sierradata.backend` before `com.sierradata.frontend` / `com.sierradata.mobile`, ignoring `nodeskeleton`).
-  2. Creates clean `feature/<short-slug>` branches off `dev` (or a stacked parent PR branch)—never commits directly to `dev` or uses `cursor/`.
-  3. Implements `[TASK-01..N]` in dependency order while following each repository's architecture rules.
-  4. Runs targeted unit/integration tests, typechecks, and linters, then passes mandatory pre-PR review gates (**`bugbot`**, **`security-review`**, and **`business-rule-review`** when touching backend/domain/SQL code).
-  5. Commits, pushes, opens **Draft PR(s)** linked to the issue (`Part of ...` or `Fixes ...`), and outputs a handoff report with PR links, commit SHAs, test results, review-gate outcomes, and any manual follow-ups.
+### Step 5: `/build <issue>` or `/build rework <issues>` — Implement Plans & Rework Fixes
+- **Standard (`/build <issue>`):**
+  - Requires the issue's `Implementation Plan` to have a **`Ready`** decision state (otherwise `/build` stops immediately and prints open `[GAP-*]` blockers).
+  - Resolves target repositories and merge/wave order, creates `feature/<short-slug>` off `dev` (or a stacked parent PR branch), implements `[TASK-01..N]`, runs targeted tests/lint + **`business-rule-review`** (for backend/domain/SQL), and opens **Draft PR(s)**.
+- **Rework (`/build rework <issues>`):**
+  - Parses and deduplicates one or more issue numbers (`/build rework 6585` or `/build rework 6483 6484`), loads each issue, its `Implementation Plan`, and its rework feedback comment(s).
+  - Writes a per-issue plain-English summary of **Requested Fixes** and **Why Each Was Missed** (including explicitly **out-of-scope** items while still implementing them).
+  - Creates `rework/<issue-number>-<short-slug>` per independent issue (or grouped `rework/<issue1>-<issue2>` / `rework/<primary-issue>-and-more` for overlapping changes) off `dev`, implements fixes + tests, passes **`business-rule-review`** strictly scoped to `origin/dev...HEAD` / `dev...HEAD`, and opens **Draft PR(s)** with the summary and fix details.
 
-### Step 6: `/rework <issues>` — Address Rework & QA Feedback
-- **Input:** One or more issue numbers or references (`/rework 6585`, `/rework 6483 6484`, `/rework #6483, #6484`, or `/rework sierradata/com.sierradata.frontend#6585`).
-- **What it does:**
-  1. Parses and deduplicates all issue numbers, then loads each issue, its `Implementation Plan` comment (and/or `docs/issue-<N>-plan.md`), and its rework feedback comment(s).
-  2. Writes a per-issue plain-English summary of **Requested Fixes** and **Why Each Was Missed** (missed requirement, edge case, wrong assumption, or explicitly **out of scope** relative to the original plan—calling out out-of-scope items clearly while still implementing them).
-  3. Creates `rework/<issue-number>-<short-slug>` per independent issue (or `rework/<issue1>-<issue2>` / `rework/<primary-issue>-and-more` when multiple issues share overlapping changes in a repo) off `dev` (never commits directly to `dev`).
-  4. Implements the fixes, updates/adds tests, runs targeted tests/lint, passes **`bugbot`**, **`security-review`**, and **`business-rule-review`** (for backend/domain/SQL) strictly scoped to `origin/dev...HEAD` / `dev...HEAD`, and opens **Draft PR(s)** containing the summary and fix details.
-
-### Step 7: `/review [rework] <prNumber>` — Check Out PR Feature or Rework Branches
-- **Input:** A PR number, `owner/repo#<prNumber>`, or PR URL (`/review 1234`, `/review rework 1234`, or `review 1234`).
+### Step 6: `/rework [rework] <prNumber>` — Check Out PR Feature or Rework Branches
+- **Input:** A PR number, `owner/repo#<prNumber>`, or PR URL (`/rework 1234`, `/rework rework 1234`, or `rework 1234`).
 - **What it does:**
   1. Resolves the PR (and any linked multi-repo sibling PRs) across `~/projects/com.sierradata/*`.
   2. Checks `git status --porcelain` first and refuses to switch branches in any repo with uncommitted changes.
   3. Fetches `origin` and checks out (with `--ff-only`) the PR's feature branch—or, with `rework`, the associated `rework/<issueNumber>-...` branch.
-- *(Note: Because Cursor has a built-in `~/.cursor/skills-cursor/review/SKILL.md` for Bugbot/Security Review, include the PR number or `rework <prNumber>` rather than bare `/review`.)*
+
+### Step 7: `/review <issueNumber>` — Run `bugbot` & `security-review` for an Issue
+- **Input:** An issue number or reference (`/review 6585`, `/review #6585`, or `review sierradata/com.sierradata.frontend#6585`).
+- **What it does:**
+  1. Resolves touched workspace repositories (`~/projects/com.sierradata/*`) and the issue's active `feature/` or `rework/` branch/PR.
+  2. Runs **`bugbot`** and **`security-review`** strictly scoped to `origin/dev...HEAD` / `dev...HEAD` (never the whole repository) and reports findings per repo.
+- *(Note: Because Cursor has a built-in `~/.cursor/skills-cursor/review/SKILL.md` that prompts for Bugbot vs. Security Review on bare `/review`, pass `<issueNumber>` to run both for the issue.)*
 
 ### Step 8 (Optional): `/test <issue> [--full]` — Run `yarn test` Without Modifying Code
 - **`/test <issue>`** (`/test 6582` or `/test #6582`): Resolves the repositories touched by the issue, finds the test files created or modified for that issue (from PRs, commits, or `feature/*<issue>*` branches), and runs `yarn test <file1> <file2> ...` in qualifying repos. If no issue-specific test files exist in a repo, it skips that repo instead of falling back to the full suite.
@@ -134,9 +129,10 @@ You do not always have to start at Step 1. Pick your entry point based on where 
 | Plan is labeled **`Incomplete`** with open `[GAP-*]` or ADR questions | Post answers on GitHub → `/plan <issue>` | Records your decisions and re-audits the plan from scratch to unlock **`Ready`**. |
 | Plan is **`Ready with Proposed Defaults`** | Confirm or override `[GAP-*]` defaults → `/plan <issue>` *(if overridden)* | Locks in defaults before coding; if all defaults are confirmed, proceed to `/build`. |
 | Plan was modified after approval (**`Stale`**) or failed structural checks (**`Not Ready`**) | `/plan <issue>` | Regenerates and re-reviews the full plan against current requirements. |
-| Plan is labeled **`Ready`** and prerequisites/earlier Waves have landed | `/build <issue>` | Implements tasks on `feature/` branches, passes tests and review gates, and opens Draft PR(s). |
-| Issue(s) have QA or review rework feedback comments | `/rework <issues>` | Summarizes per-issue requested fixes & why each was missed (including out-of-scope items), fixes on `rework/<issue>` (or grouped `rework/<issue1>-<issue2>`), passes branch-diff gates, and opens Draft PR(s). |
-| You want to check out a PR's feature branch locally across workspace repos | `/review <prNumber>` | Safely guards dirty working trees, fetches `origin`, and checks out the PR branch(es). |
-| You want to check out the `rework/` branch associated with a PR | `/review rework <prNumber>` | Resolves and checks out the `rework/<issueNumber>-...` branch(es) linked to that PR. |
+| Plan is labeled **`Ready`** and prerequisites/earlier Waves have landed | `/build <issue>` | Implements tasks on `feature/` branches, passes tests and `business-rule-review`, and opens Draft PR(s). |
+| Issue(s) have QA or review rework feedback comments | `/build rework <issues>` | Summarizes per-issue requested fixes & why each was missed (including out-of-scope items), fixes on `rework/<issue>` (or grouped `rework/<issue1>-<issue2>`), passes `business-rule-review`, and opens Draft PR(s). |
+| You want to check out a PR's feature branch locally across workspace repos | `/rework <prNumber>` | Safely guards dirty working trees, fetches `origin`, and checks out the PR branch(es). |
+| You want to check out the `rework/` branch associated with a PR | `/rework rework <prNumber>` | Resolves and checks out the `rework/<issueNumber>-...` branch(es) linked to that PR. |
+| You want to run `bugbot` and `security-review` for an issue | `/review <issueNumber>` | Runs diff-scoped `bugbot` and `security-review` (`origin/dev...HEAD` / `dev...HEAD`) across touched repos. |
 | Issue has active `feature/` branches/PRs and you want to run only its changed test files | `/test <issue>` | Runs `yarn test <files>` on issue test files only (skips repos with no test changes or no `yarn test`). |
 | Issue has active `feature/` branches/PRs and you want full-suite regression coverage | `/test <issue> --full` | Runs the full `yarn test` suite in every qualifying repo touched by the issue (`full` or `--full`). |

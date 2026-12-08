@@ -1,57 +1,72 @@
 ---
 name: build
-description: Build a Ready implementation plan for a GitHub issue or synced Bolt Enterprise plan across target repositories on feature/ branches, enforcing repo architecture rules, running targeted tests and lint, passing mandatory pre-PR review gates (bugbot, security-review, business-rule-review), and opening a Draft PR. Use when asked to build or implement an issue or implementation plan (e.g., "/build <issueNumber>", "build <issueNumber>", or "build <plan>").
+description: Build a Ready implementation plan (/build <issueNumber>) on feature/ branches or address rework feedback (/build rework <issueNumber(s)>) on rework/ branches, enforcing repo architecture rules, running targeted tests and lint, passing the mandatory pre-PR business-rule-review gate (when touching backend/domain/SQL), and opening Draft PR(s).
 ---
 
 # Build
 ---
 
-## 1. Trigger & Pre-Flight
-**Objective:** Verify plan readiness, resolve target repositories and base branches, and isolate work on clean `feature/` branches before writing code.
+## 1. Trigger & Mode Resolution
+**Objective:** Determine whether this is a standard plan build (`/build <issueNumber>`) or a rework build (`/build rework <issueNumber(s)>`), verify context, and isolate work on clean branches before writing code.
 
 ### Execution Procedure:
-1. **Trigger Scope:** Activate when asked to build or implement an issue or implementation plan (for example, `/build <issueNumber>`, `build <issueNumber>`, or `build <plan>`).
-2. **Locate & Verify Plan:**
+1. **Trigger & Mode Selection:**
+   - **Standard Build Mode:** `/build <issueNumber>`, `build <issueNumber>`, or `build <plan>` (implements a `Ready` plan on `feature/`).
+   - **Rework Mode:** `/build rework <issueNumber(s)>`, `/build rework #<issueNumber>`, `/build rework 6483 6484`, `/build rework #6483, #6484`, or `build rework <owner>/<repo>#<issueNumber>` (addresses post-build/QA rework feedback on `rework/`).
+   - Default repository when only issue numbers are provided: `sierradata/com.sierradata.frontend`.
+2. **Pre-Flight in Standard Build Mode (`/build <issueNumber>`):**
    - Locate the synced plan in the **Bolt Enterprise** project store (`docs/issue-<N>-plan.md`) or the corresponding GitHub `Implementation Plan` comment (keeping both in parity if one was recently updated).
    - Verify the recorded `plan-rules` / `plan-review` decision state is `Ready`.
    - If the state is `Incomplete` (or `Not Ready` / `Stale`), **stop immediately** before editing any code and surface the open `[GAP-*]` blockers (or missing contracts/approvals) for resolution.
-3. **Resolve Repos, Base Branches & Branch Creation:**
-   - Identify every target repository and the execution/merge order specified in the plan (for example, `com.sierradata.backend` before `com.sierradata.frontend` / `com.sierradata.mobile`, ignoring `nodeskeleton`).
-   - Determine the base branch for each repo (`dev`, repo default branch, or a stacked parent PR's `feature/...` branch when building on an unmerged upstream PR).
-   - Create and check out a `feature/<short-slug>` branch off the resolved base branch (for example, `feature/issue-<N>-<short-slug>`). **Never** commit directly to `dev` and **never** use a `cursor/` branch prefix.
+3. **Pre-Flight in Rework Mode (`/build rework <issueNumber(s)>`):**
+   - Parse and deduplicate all specified issue numbers in order.
+   - For each issue, fetch the GitHub issue (title, body, labels, linked PRs/branches, and all comments), load its `Implementation Plan` comment and/or synced `docs/issue-<N>-plan.md`, and read the rework feedback comment(s) (QA findings, tester notes, or reviewer checklists). If no rework feedback is present on an issue, **stop and surface that clearly** for that issue before editing code.
+   - Before implementing, write a clear, per-issue plain-English summary covering:
+     - **Requested Fixes:** An itemized list of every fix requested in that issue's rework feedback.
+     - **Why Each Was Missed:** A plain-language explanation for each item (for example: *missed requirement*, *edge case*, *wrong assumption*, or explicitly ***out of scope*** relative to the original `Implementation Plan` — calling out out-of-scope items clearly while still implementing them).
+4. **Resolve Repos, Base Branches & Branch Creation:**
+   - Identify every target repository and the execution/merge order (for example, `com.sierradata.backend` before `com.sierradata.frontend` / `com.sierradata.mobile`, ignoring `nodeskeleton`).
+   - Determine the base branch for each repo (`dev`, repo default/integration branch, or a stacked parent PR's `feature/...` branch when building on an unmerged upstream PR).
+   - **Standard Build Mode:** Create and check out `feature/<short-slug>` (for example, `feature/issue-<N>-<short-slug>`) off the resolved base branch.
+   - **Rework Mode:**
+     - For a single issue or independent issues: create and check out `rework/<issue-number>-<short-slug>` (and a separate Draft PR) per issue off `dev` / the resolved integration branch.
+     - For multiple issues with overlapping changes in the same repo: group them onto `rework/<issue1>-<issue2>` (or `rework/<primary-issue>-and-more` when three or more issues overlap) off `dev` / the resolved integration branch, and open a combined Draft PR referencing all grouped issues.
+   - **Never** commit directly to `dev` and **never** use a `cursor/` branch prefix.
 
 ## 2. Implementation & Local Verification
-**Objective:** Implement all planned tasks cleanly within repository architecture boundaries and prove local correctness before review gates run.
+**Objective:** Implement all planned tasks or rework fixes cleanly within repository architecture boundaries and prove local correctness before review gates run.
 
 ### Execution Procedure:
-1. **Execute Tasks in Order:** Implement `[TASK-01..N]` sequentially or in strict dependency order, verifying each task's acceptance criteria and producer/consumer contracts against the real codebases.
+1. **Execute in Dependency Order:**
+   - **Standard Build Mode:** Implement `[TASK-01..N]` sequentially or in strict dependency order, verifying each task's acceptance criteria and producer/consumer contracts against the real codebases.
+   - **Rework Mode:** Address every requested fix (including clearly noted out-of-scope items) in backend/shared contracts before client UI, verifying each fix against the real codebase and original `[REQ-*]` / `[TASK-*]` behavior so no existing functionality regresses.
 2. **Enforce Repository Rules:**
    - In **`com.sierradata.backend`**: follow `.cursor/rules/` and `.cursor/skills/v2-endpoint/SKILL.md` — keep all domain allowlists, invariants, validation rules, default status initialization, and state transitions in `domain2`/`domain` (never in `application2`/`application` use cases); keep `Pg*Repository` classes thin (scoped SQL + 1:1 reconstitution, `SystemStatusMapper`, `PgAuditedWriter`); never encode domain fallback heuristics in `Pg*Queries` SQL projections; use `z.strictObject` DTOs and co-located `*ResponseMapper`s; never cite `SQL-Generator` paths in code, comments, tests, or docs.
    - In **`com.sierradata.frontend` / `com.sierradata.mobile`**: adhere to each repo's `.cursor/rules/`, keep authoritative business rules on the backend, and match verified API contracts.
-3. **Run Targeted Tests & Lint:**
+3. **Add/Update Tests & Run Targeted Checks:**
+   - Add or update automated tests covering new behavior, rework fixes, and edge cases.
    - Run repo-appropriate checks for all touched files before moving to review gates (for example, in backend: `yarn check-v2-strict`, `yarn lint-v2`, and targeted `yarn unit-test` / integration tests; in frontend/mobile: `yarn lint` and `yarn test:unit` / `yarn test`).
    - Fix every test, typecheck, and lint failure before proceeding.
 
-## 3. Standard Pre-PR Review Gates (Mandatory)
-**Objective:** Pass automated bug, security, and clean-architecture review gates against the branch diff before opening a PR.
+## 3. Standard Pre-PR Review Gate (Mandatory)
+**Objective:** Pass the clean-architecture review gate against the branch diff before opening a Draft PR.
 
 ### Execution Procedure:
-1. **`bugbot` Review:** Run **`bugbot`** against the branch diff (`<base>...HEAD`) and resolve any bugs, edge cases, or logic defects found.
-2. **`security-review` Review:** Run **`security-review`** against the branch diff (`<base>...HEAD`) and resolve any security, authorization, or scope-isolation findings.
-3. **`business-rule-review` Review:** Whenever touching backend, domain, application, repository, or SQL code (for example, `com.sierradata.backend`, or client code introducing domain logic), run **`business-rule-review`** against `<base>...HEAD` and resolve all findings until **0 misplaced business rules** remain.
-4. **Re-Verify After Fixes:** Re-run affected tests, architecture guards, and lint checks after any review-gate fixes so the final commit is green.
+1. **`business-rule-review` Review:** Whenever touching backend, domain, application, repository, or SQL code (for example, `com.sierradata.backend`, or client code introducing domain logic), run **`business-rule-review`** strictly scoped to the branch diff (`origin/dev...HEAD` / `dev...HEAD`, or `<base>...HEAD` if branched from another integration branch — never the whole repository) and resolve all findings until **0 misplaced business rules** remain.
+2. **Re-Verify After Fixes:** Re-run affected tests, architecture guards, and lint checks after any review-gate fixes so the final commit is green.
 
 ## 4. Draft PR & Handoff
-**Objective:** Publish clean, traceable Draft PRs and deliver a complete execution summary.
+**Objective:** Publish clean, traceable Draft PR(s) and deliver a complete execution summary.
 
 ### Execution Procedure:
-1. **Commit & Push:** Commit all verified changes on the `feature/<short-slug>` branch with clear commit messages and push to `origin` (`git push -u origin feature/<short-slug>`).
-2. **Open Draft PR:**
-   - Create the PR as a **Draft PR** (`draft: true`) by default unless explicitly instructed otherwise.
-   - Set `base_branch` to the target base branch (or parent PR branch) and set `stack_on` when stacked on an unmerged parent PR.
-   - Link the source issue in the PR description per repository conventions (for example, `Part of sierradata/com.sierradata.frontend#<N>` for multi-repo work or `Fixes sierradata/<repo>#<N>` when closing the issue directly).
+1. **Commit & Push:** Commit all verified changes on the `feature/...` or `rework/...` branch with clear commit messages and push to `origin` (`git push -u origin <branch>`).
+2. **Open Draft PR(s):**
+   - Create each PR as a **Draft PR** (`draft: true`) by default targeting `dev` (or the resolved base/parent PR branch, setting `stack_on` when stacked).
+   - Link every covered source issue in the PR description per repository conventions (for example, `Part of sierradata/com.sierradata.frontend#<N>` or `Fixes sierradata/<repo>#<N>`).
+   - In **Rework Mode**, also include the per-issue **Requested Fixes**, **Why Each Was Missed** (including any out-of-scope callouts), and **Fix Details** in the PR description.
 3. **Final Handoff Report:** Report the following clearly in the final summary:
    - Draft PR URL(s), target repo(s), branch name(s), and final commit SHA(s).
+   - In **Rework Mode**, the per-issue rework summary (requested fixes, why each was missed / out-of-scope notes, and fix details).
    - Test, typecheck, and lint summary (exact commands run and pass/fail results).
-   - Review-gate summary covering **`bugbot`**, **`security-review`**, and **`business-rule-review`** outcomes.
+   - Review-gate summary covering **`business-rule-review`** outcome (when applicable).
    - Any manual follow-ups required outside the sandbox (for example, `cd ios && pod install` on Mac, native mobile builds, or environment/secret steps).

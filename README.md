@@ -7,9 +7,9 @@ SDLC skills and design-governance rules for **ECI Builders**, packaged as a Curs
 | **`/scope`** | `/scope 6484` | Evaluate an individual GitHub issue; if overscoped, split into right-sized child sub-issues, isolate blockers, copy assignees/labels, link sub-issues, and generate child `Implementation Plan`s with `Ready`/`Incomplete` labels. |
 | **`/plan`** | `/plan 6585` or `/plan` | Author and publish a rule-compliant `Implementation Plan` comment for a specific issue (or the past 7 days of open issues), sync to **Bolt Enterprise**, and apply `Ready`/`Incomplete` labels. |
 | **`/sync`** | `/sync` or `/sync 6585` | Pull the latest `Implementation Plan` comments from open GitHub issues assigned to you (or refresh a specific issue), evaluate against `plan-rules` / `plan-review`, sync **For Review** tasks, and report verdicts. |
-| **`/build`** | `/build 6585` | Implement a `Ready` plan on `feature/` branches across target repositories, run targeted tests/lint, pass `bugbot`, `security-review`, and `business-rule-review` gates, and open a Draft PR. |
-| **`/rework`** | `/rework 6585` or `/rework 6483 6484` | Address rework/QA feedback on one or more issues, produce a per-issue summary of requested fixes and why each was missed (including out-of-scope items), implement fixes on `rework/<issue-number>` (or grouped `rework/<issue1>-<issue2>`) off `dev`, pass branch-diff-scoped pre-PR gates, and open Draft PR(s). |
-| **`/review`** | `/review 1234` or `/review rework 1234` | Resolve a PR (or its associated `rework/<issueNumber>-...` branch) across `~/projects/com.sierradata/*` workspace repos, guard against dirty working trees/diverged branches, fetch, and check out the branch(es). |
+| **`/build`** | `/build 6585` or `/build rework 6483 6484` | Implement a `Ready` plan on `feature/` branches—or use `rework <issues>` to address QA/review feedback on `rework/` branches—run targeted tests/lint, pass `business-rule-review` (when touching backend/domain/SQL), and open Draft PR(s). |
+| **`/rework`** | `/rework 1234` or `/rework rework 1234` | Resolve a PR (or its associated `rework/<issueNumber>-...` branch) across `~/projects/com.sierradata/*` workspace repos, guard against dirty working trees/diverged branches, fetch, and check out the branch(es). |
+| **`/review`** | `/review 6585` | Run `bugbot` and `security-review` strictly scoped to `origin/dev...HEAD` / `dev...HEAD` for an issue across touched workspace repos. |
 | **`/test`** | `/test 6582` or `/test 6582 --full` | Run `yarn test` on test files created/modified for an issue (no full-suite fallback), or pass `--full` / `full` to run the full `yarn test` suite across touched repos. |
 | **`/spec-review`** | `/spec-review` | *(Supporting)* Audit a specification for Definition of Ready compliance, placeholders, NFR/security boundaries, and architecture/contract consistency. |
 | **`/plan-review`** | `/plan-review` | *(Supporting)* Audit an implementation plan for bi-directional `[REQ-xx]` ↔ `[TASK-xx]` traceability, cross-repo sequencing, and deterministic acceptance criteria. |
@@ -70,18 +70,13 @@ Including `automations` as a folder in a Cursor `.code-workspace` automatically 
                     └── Definition of Ready  ──▶ Label: Ready
                                                       │
                                                       ▼
-                                                  /build <N>
-                                                      │ (feature/ branch -> tests/lint
-                                                      │  -> bugbot + security + business-rule gates)
+                                                  /build <N>  (or /build rework <N...>)
+                                                      │ (feature/ or rework/ branch -> tests/lint
+                                                      │  -> business-rule-review gate)
                                                       ▼
                                                    Draft PR  ◀──▶  /test <N> [--full] (yarn test)
-                                                      │
-                                                      ▼ (if QA/review feedback)
-                                                  /rework <N>
-                                                      │ (rework/<N>-* branch -> root-cause summary
-                                                      │  -> fixes + gates -> Draft PR)
-                                                      ▼
-                                                   Draft PR
+                                                      │       ◀──▶  /review <N> (bugbot + security)
+                                                      │       ◀──▶  /rework [rework] <PR> (checkout)
 ```
 
 ---
@@ -173,69 +168,46 @@ Including `automations` as a folder in a Cursor `.code-workspace` automatically 
 
 ---
 
-### 4. `/build` — Implement Ready Plans & Open Draft PRs
+### 4. `/build` — Implement Ready Plans & Rework Fixes
 
-**When to use:** Implementing a verified, `Ready` plan across target repositories once all spec and plan blockers are resolved.
+**When to use:** Implementing a verified `Ready` plan (`/build <issueNumber>`), or addressing post-build QA/reviewer rework feedback (`/build rework <issueNumber(s)>`).
 
 **Examples:**
 - `/build 6585`
-- `build 6585`
 - `build docs/issue-6585-plan.md`
-
-**Behavior:**
-1. **Pre-Flight Readiness Check:** Locates the synced plan (`docs/issue-<N>-plan.md` or GitHub `Implementation Plan` comment) and verifies the recorded decision state is `Ready`. If the state is `Incomplete`, `Not Ready`, or `Stale`, **stops immediately** before editing code and surfaces the open `[GAP-*]` blockers.
-2. **Branch Setup:** Resolves target repositories and dependency order (e.g., `com.sierradata.backend` before `com.sierradata.frontend` / `com.sierradata.mobile`, ignoring `nodeskeleton`) and creates `feature/<short-slug>` (e.g., `feature/issue-<N>-<short-slug>`) off `dev`, the repo default branch, or an unmerged stacked parent PR branch. Never commits to `dev` or uses `cursor/`.
-3. **Ordered Implementation & Repo Rules:** Executes `[TASK-01..N]` in dependency order while enforcing repository rules:
-   - **`com.sierradata.backend`:** Follows `.cursor/rules/` and `.cursor/skills/v2-endpoint/SKILL.md` (domain invariants/transitions in `domain2`/`domain`, thin `Pg*Repository` with `SystemStatusMapper` & `PgAuditedWriter`, no domain fallback heuristics in `Pg*Queries` SQL, `z.strictObject` DTOs + `*ResponseMapper`s, never citing `SQL-Generator` paths).
-   - **`com.sierradata.frontend` / `com.sierradata.mobile`:** Follows repo `.cursor/rules/` and keeps authoritative business rules on the backend.
-4. **Targeted Verification:** Runs repo checks (e.g., `yarn check-v2-strict`, `yarn lint-v2`, `yarn unit-test` on backend; `yarn lint`, `yarn test:unit` / `yarn test` on frontend/mobile) and fixes all failures before review.
-5. **Mandatory Pre-PR Review Gates:** Runs **`bugbot`**, **`security-review`**, and (when touching backend/domain/SQL or domain logic) **`business-rule-review`** against `<base>...HEAD`, resolving all findings and re-verifying checks after fixes.
-6. **Commit, Push & Draft PR:** Commits and pushes `feature/<short-slug>`, opens a **Draft PR** (`draft: true`) targeting the resolved base branch (`stack_on` when stacked), links the issue (`Part of ...` or `Fixes ...`), and outputs a handoff report with PR URLs, commit SHAs, test/lint results, review-gate outcomes, and any manual follow-ups.
-
-**Outputs:**
-- `feature/<short-slug>` branch(es) pushed to `origin`
-- Draft PR(s) linked to the tracking issue
-- Execution handoff report (PR URLs, SHAs, test/lint results, review-gate outcomes, manual follow-ups)
-
----
-
-### 5. `/rework` — Address Post-Build & QA Feedback
-
-**When to use:** Addressing QA, tester, or reviewer rework feedback on one or more issues after an initial build or PR.
-
-**Examples:**
-- `/rework 6585`
-- `/rework #6585`
-- `/rework 6483 6484`
-- `/rework #6483, #6484`
-- `rework sierradata/com.sierradata.frontend#6585`
+- `/build rework 6585`
+- `/build rework 6483 6484`
+- `/build rework #6483, #6484`
 
 *(Defaults to `sierradata/com.sierradata.frontend` when only issue numbers are provided.)*
 
 **Behavior:**
-1. **Context & Rework Analysis (Per Issue):** Parses and deduplicates all specified issue numbers, loads each GitHub issue, its `Implementation Plan` comment (and/or synced `docs/issue-<N>-plan.md`), and its rework feedback comment(s). Writes a per-issue plain-English summary of **Requested Fixes** and **Why Each Was Missed** (missed requirement, edge case, wrong assumption, or explicitly **out of scope** relative to the original plan—noting out-of-scope items clearly while still implementing them).
-2. **Branch Setup:** Resolves target repositories and creates `rework/<issue-number>-<short-slug>` per independent issue (or `rework/<issue1>-<issue2>` / `rework/<primary-issue>-and-more` when multiple issues share overlapping changes in a repo) off `dev` / the repo's integration branch (never committing directly to `dev` or using `cursor/`).
-3. **Implementation & Verification:** Implements every requested fix in dependency order while enforcing repository architecture rules, adds/updates tests, and runs targeted tests, typechecks, and linters.
-4. **Mandatory Pre-PR Review Gates:** Runs **`bugbot`**, **`security-review`**, and (when touching backend/domain/SQL or domain logic) **`business-rule-review`** strictly scoped to `origin/dev...HEAD` / `dev...HEAD`, re-verifying checks after fixes.
-5. **Commit, Push & Draft PR:** Commits and pushes each `rework/...` branch, opens **Draft PR(s)** (`draft: true`) with the per-issue rework summary and fix details, and delivers a final handoff report.
+1. **Pre-Flight Readiness or Rework Analysis:**
+   - **Standard (`/build <N>`):** Locates the synced plan (`docs/issue-<N>-plan.md` or GitHub `Implementation Plan` comment) and verifies the recorded decision state is `Ready`. If `Incomplete`, `Not Ready`, or `Stale`, **stops immediately** and surfaces open `[GAP-*]` blockers.
+   - **Rework (`/build rework <N...>`):** Parses and deduplicates all issue numbers, loads each issue, its `Implementation Plan`, and its rework feedback comment(s), and writes a per-issue plain-English summary of **Requested Fixes** and **Why Each Was Missed** (including explicitly **out-of-scope** items while still implementing them).
+2. **Branch Setup:** Resolves target repositories and dependency order (e.g., `com.sierradata.backend` before `com.sierradata.frontend` / `com.sierradata.mobile`, ignoring `nodeskeleton`). Creates `feature/<short-slug>` in standard mode, or `rework/<issue-number>-<short-slug>` per independent issue (grouped `rework/<issue1>-<issue2>` / `rework/<primary-issue>-and-more` for overlapping repo changes) in rework mode—never committing directly to `dev` or using `cursor/`.
+3. **Ordered Implementation & Repo Rules:** Executes `[TASK-01..N]` or rework fixes in dependency order while enforcing repository rules:
+   - **`com.sierradata.backend`:** Follows `.cursor/rules/` and `.cursor/skills/v2-endpoint/SKILL.md` (domain invariants/transitions in `domain2`/`domain`, thin `Pg*Repository` with `SystemStatusMapper` & `PgAuditedWriter`, no domain fallback heuristics in `Pg*Queries` SQL, `z.strictObject` DTOs + `*ResponseMapper`s, never citing `SQL-Generator` paths).
+   - **`com.sierradata.frontend` / `com.sierradata.mobile`:** Follows repo `.cursor/rules/` and keeps authoritative business rules on the backend.
+4. **Targeted Verification:** Adds/updates tests, runs repo checks (e.g., `yarn check-v2-strict`, `yarn lint-v2`, `yarn unit-test` on backend; `yarn lint`, `yarn test:unit` / `yarn test` on frontend/mobile), and fixes all failures before review.
+5. **Mandatory Pre-PR Review Gate:** When touching backend, domain, application, repository, or SQL code, runs **`business-rule-review`** strictly scoped to the branch diff (`origin/dev...HEAD` / `dev...HEAD`, or `<base>...HEAD`), resolving all findings and re-verifying checks after fixes.
+6. **Commit, Push & Draft PR:** Commits and pushes the branch, opens **Draft PR(s)** (`draft: true`) targeting the resolved base branch (`stack_on` when stacked), links the issue(s) (`Part of ...` or `Fixes ...`), includes the rework summary in rework mode, and outputs a handoff report with PR URLs, commit SHAs, test/lint results, `business-rule-review` outcome, and any manual follow-ups.
 
 **Outputs:**
-- `rework/<issueNumber>-<short-slug>` branch(es) pushed to `origin`
-- Draft PR(s) with requested fixes, root-cause summary, and fix details
-- Execution handoff report (PR URLs, SHAs, rework summary, test/lint results, review-gate outcomes, manual follow-ups)
+- `feature/<short-slug>` or `rework/<issue-number>-<short-slug>` branch(es) pushed to `origin`
+- Draft PR(s) linked to the tracking issue(s)
+- Execution handoff report (PR URLs, SHAs, rework summary if applicable, test/lint results, `business-rule-review` outcome, manual follow-ups)
 
 ---
 
-### 6. `/review` — Check Out PR Feature or Rework Branches
+### 5. `/rework` — Check Out PR Feature or Rework Branches
 
 **When to use:** Checking out a PR's `feature/` branch (or its associated `rework/` branch) across local workspace repositories (`~/projects/com.sierradata/*`) to inspect or test changes.
 
 **Examples:**
-- `/review 1234` *(or `/review #1234`, `/review owner/repo#1234`, or a full PR URL)*
-- `/review rework 1234` *(checks out the `rework/<issueNumber>-...` branch associated with PR `#1234`)*
-- `review 1234` / `review rework 1234`
-
-> **Built-in `/review` Precedence Note:** Cursor ships a built-in `~/.cursor/skills-cursor/review/SKILL.md` (`disable-model-invocation: true`) that prompts for Bugbot vs. Security Review when invoked as bare `/review`. Always include a PR number (`/review 1234` or `/review rework 1234`)—or invoke in natural language (`review 1234`)—so the workspace/plugin skill resolves the PR checkout flow cleanly.
+- `/rework 1234` *(or `/rework #1234`, `/rework owner/repo#1234`, or a full PR URL)*
+- `/rework rework 1234` *(checks out the `rework/<issueNumber>-...` branch associated with PR `#1234`)*
+- `rework 1234` / `rework rework 1234`
 
 **Behavior:**
 1. **PR & Multi-Repo Resolution:** Resolves the PR across `~/projects/com.sierradata/*` (ignoring `nodeskeleton`) and any sibling multi-repo PRs linked via the PR body or tracking issue.
@@ -245,6 +217,27 @@ Including `automations` as a folder in a Cursor `.code-workspace` automatically 
 **Outputs:**
 - Checked-out PR feature or `rework/` branch(es) across target workspace repo(s)
 - Summary of PR URL(s), linked issue(s), branch name(s), `HEAD` SHA(s), and any repos blocked by dirty working trees
+
+---
+
+### 6. `/review` — Run `bugbot` & `security-review` for an Issue
+
+**When to use:** Running `bugbot` and `security-review` on an issue's branch/PR diff (`origin/dev...HEAD` / `dev...HEAD`) across touched workspace repositories.
+
+**Examples:**
+- `/review 6585`
+- `/review #6585`
+- `review sierradata/com.sierradata.frontend#6585`
+
+> **Built-in `/review` Note:** Cursor ships a built-in `~/.cursor/skills-cursor/review/SKILL.md` (`disable-model-invocation: true`) that prompts for Bugbot vs. Security Review on bare `/review`. Pass `<issueNumber>` (or invoke in natural language like `review 6585`) to run both `bugbot` and `security-review` for the issue.
+
+**Behavior:**
+1. **Issue & Branch/PR Resolution:** Resolves touched repositories under `~/projects/com.sierradata/*` (ignoring `nodeskeleton`) and locates the issue's active `feature/` or `rework/` branch/PR.
+2. **Diff-Scoped Reviews:** Runs **`bugbot`** and **`security-review`** strictly against `origin/dev...HEAD` / `dev...HEAD` (never the whole repository) in each touched repo.
+3. **Findings Report:** Summarizes `bugbot` and `security-review` findings per repository with file/line references and recommended next steps.
+
+**Outputs:**
+- Per-repository `bugbot` and `security-review` findings summary for the issue diff
 
 ---
 
