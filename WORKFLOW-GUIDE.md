@@ -99,13 +99,13 @@ You do not always have to start at Step 1. Pick your entry point based on where 
   4. Runs targeted unit/integration tests, typechecks, and linters, then passes mandatory pre-PR review gates (**`bugbot`**, **`security-review`**, and **`business-rule-review`** when touching backend/domain/SQL code).
   5. Commits, pushes, opens **Draft PR(s)** linked to the issue (`Part of ...` or `Fixes ...`), and outputs a handoff report with PR links, commit SHAs, test results, review-gate outcomes, and any manual follow-ups.
 
-### Step 6: `/rework <issue>` — Address Rework & QA Feedback
-- **Input:** An issue number or reference (`/rework 6585`, `/rework #6585`, or `/rework sierradata/com.sierradata.frontend#6585`).
+### Step 6: `/rework <issues>` — Address Rework & QA Feedback
+- **Input:** One or more issue numbers or references (`/rework 6585`, `/rework 6483 6484`, `/rework #6483, #6484`, or `/rework sierradata/com.sierradata.frontend#6585`).
 - **What it does:**
-  1. Loads the issue, its `Implementation Plan` comment (and/or `docs/issue-<N>-plan.md`), and the rework feedback comment(s).
-  2. Writes an easy-to-understand summary of the **Requested Fixes** and **Why Each Was Missed** (missed requirement, edge case, wrong assumption, or explicitly **out of scope** relative to the original plan—calling out out-of-scope items clearly while still implementing them).
-  3. Creates a `rework/<issueNumber>-<short-slug>` branch off `dev` (never commits directly to `dev`).
-  4. Implements the fixes, updates/adds tests, runs targeted tests/lint, passes **`bugbot`**, **`security-review`**, and **`business-rule-review`** (for backend/domain/SQL), and opens a **Draft PR** containing the summary and fix details.
+  1. Parses and deduplicates all issue numbers, then loads each issue, its `Implementation Plan` comment (and/or `docs/issue-<N>-plan.md`), and its rework feedback comment(s).
+  2. Writes a per-issue plain-English summary of **Requested Fixes** and **Why Each Was Missed** (missed requirement, edge case, wrong assumption, or explicitly **out of scope** relative to the original plan—calling out out-of-scope items clearly while still implementing them).
+  3. Creates `rework/<issue-number>-<short-slug>` per independent issue (or `rework/<issue1>-<issue2>` / `rework/<primary-issue>-and-more` when multiple issues share overlapping changes in a repo) off `dev` (never commits directly to `dev`).
+  4. Implements the fixes, updates/adds tests, runs targeted tests/lint, passes **`bugbot`**, **`security-review`**, and **`business-rule-review`** (for backend/domain/SQL) strictly scoped to `origin/dev...HEAD` / `dev...HEAD`, and opens **Draft PR(s)** containing the summary and fix details.
 
 ### Step 7 (Optional): `/test <issue> [--full]` — Run `yarn test` Without Modifying Code
 - **`/test <issue>`** (`/test 6582` or `/test #6582`): Resolves the repositories touched by the issue, finds the test files created or modified for that issue (from PRs, commits, or `feature/*<issue>*` branches), and runs `yarn test <file1> <file2> ...` in qualifying repos. If no issue-specific test files exist in a repo, it skips that repo instead of falling back to the full suite.
@@ -127,6 +127,6 @@ You do not always have to start at Step 1. Pick your entry point based on where 
 | Plan is **`Ready with Proposed Defaults`** | Confirm or override `[GAP-*]` defaults → `/plan <issue>` *(if overridden)* | Locks in defaults before coding; if all defaults are confirmed, proceed to `/build`. |
 | Plan was modified after approval (**`Stale`**) or failed structural checks (**`Not Ready`**) | `/plan <issue>` | Regenerates and re-reviews the full plan against current requirements. |
 | Plan is labeled **`Ready`** and prerequisites/earlier Waves have landed | `/build <issue>` | Implements tasks on `feature/` branches, passes tests and review gates, and opens Draft PR(s). |
-| Issue has QA or review rework feedback comments | `/rework <issue>` | Summarizes requested fixes & why each was missed (including out-of-scope items), fixes on `rework/<issue>-*`, passes gates, and opens a Draft PR. |
+| Issue(s) have QA or review rework feedback comments | `/rework <issues>` | Summarizes per-issue requested fixes & why each was missed (including out-of-scope items), fixes on `rework/<issue>` (or grouped `rework/<issue1>-<issue2>`), passes branch-diff gates, and opens Draft PR(s). |
 | Issue has active `feature/` branches/PRs and you want to run only its changed test files | `/test <issue>` | Runs `yarn test <files>` on issue test files only (skips repos with no test changes or no `yarn test`). |
 | Issue has active `feature/` branches/PRs and you want full-suite regression coverage | `/test <issue> --full` | Runs the full `yarn test` suite in every qualifying repo touched by the issue (`full` or `--full`). |

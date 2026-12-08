@@ -1,6 +1,6 @@
 ---
 name: rework
-description: Address rework feedback on a GitHub issue by loading the issue, Implementation Plan, and rework comments, summarizing requested fixes and why each was missed (including out-of-scope items), implementing fixes on a rework/<issueNumber> branch off dev, passing pre-PR checks (tests, lint, bugbot, security-review, business-rule-review), and opening a Draft PR. Use when asked to rework an issue (e.g., "/rework <issueNumber>" or "/rework #<issueNumber>").
+description: Address rework feedback on one or more GitHub issues (e.g., "/rework 6483 6484" or "/rework #6483, #6484") by loading each issue, Implementation Plan, and rework comments, producing a per-issue summary of requested fixes and why each was missed (including out-of-scope items), implementing fixes on rework/<issue-number> (or rework/<issue1>-<issue2> / rework/<primary-issue>-and-more for overlapping repo changes) off dev, passing branch-diff-scoped pre-PR checks (tests, lint, bugbot, security-review, business-rule-review), and opening Draft PR(s).
 ---
 
 # Rework
@@ -10,19 +10,23 @@ description: Address rework feedback on a GitHub issue by loading the issue, Imp
 **Objective:** Load full issue and plan context, analyze rework feedback and root causes, and isolate fixes on a clean `rework/<issueNumber>` branch before writing code.
 
 ### Execution Procedure:
-1. **Trigger Scope:** Activate when asked to rework an issue or address post-build/QA feedback (for example, `/rework <issueNumber>`, `/rework #<issueNumber>`, `rework <issueNumber>`, or `rework <owner>/<repo>#<issueNumber>`; defaulting to `sierradata/com.sierradata.frontend` when only an issue number is provided).
-2. **Load Full Issue, Plan & Rework Feedback Context:**
-   - Fetch the GitHub issue (title, body, labels, linked PRs/branches, and all comments).
-   - Load the issue's `Implementation Plan` comment and/or synced plan in the **Bolt Enterprise** project store (`docs/issue-<N>-plan.md`) for full requirements, `[REQ-*]` / `[TASK-*]` scope, and architecture context.
-   - Read the rework feedback comment(s) describing the fixes needed (for example, QA findings, tester notes, or reviewer checklists). If no rework feedback is present on the issue, **stop and surface that clearly** before editing code.
-3. **Summarize Requested Fixes & Root Causes:**
-   - Before implementing, write an easy-to-understand summary covering:
-     - **Requested Fixes:** An itemized list of every fix requested in the rework feedback.
+1. **Trigger Scope:** Activate when asked to rework one or more issues or address post-build/QA feedback (for example, `/rework <issueNumber>`, `/rework #<issueNumber>`, `/rework 6483 6484`, `/rework #6483, #6484`, or `rework <owner>/<repo>#<issueNumber>`; defaulting to `sierradata/com.sierradata.frontend` when only issue numbers are provided).
+   - Parse and deduplicate all specified issue numbers in order.
+2. **Load Full Issue, Plan & Rework Feedback Context (Per Issue):**
+   - For each issue, fetch the GitHub issue (title, body, labels, linked PRs/branches, and all comments).
+   - Load each issue's `Implementation Plan` comment and/or synced plan in the **Bolt Enterprise** project store (`docs/issue-<N>-plan.md`) for full requirements, `[REQ-*]` / `[TASK-*]` scope, and architecture context.
+   - Read each issue's rework feedback comment(s) describing the fixes needed (for example, QA findings, tester notes, or reviewer checklists). If no rework feedback is present on an issue, **stop and surface that clearly** for that issue before editing code.
+3. **Summarize Requested Fixes & Root Causes (Per Issue):**
+   - Before implementing, write a clear, per-issue plain-English summary covering:
+     - **Requested Fixes:** An itemized list of every fix requested in that issue's rework feedback.
      - **Why Each Was Missed:** A plain-language explanation for each item (for example: *missed requirement*, *edge case*, *wrong assumption*, or explicitly ***out of scope*** relative to the original `Implementation Plan` — calling out out-of-scope items clearly while still implementing them).
 4. **Resolve Repos, Base Branches & Branch Creation:**
    - Identify every target repository and dependency order (for example, `com.sierradata.backend` before `com.sierradata.frontend` / `com.sierradata.mobile`, ignoring `nodeskeleton`).
    - Determine the integration/base branch for each repo (`dev`, or the repo's default integration branch).
-   - Create and check out a branch starting with `rework/<issueNumber>` (for example, `rework/<issueNumber>-<short-slug>`) off `dev` / the resolved integration branch. **Never** commit directly to `dev` and **never** use a `cursor/` branch prefix.
+   - Branching strategy for single vs. multiple issues:
+     - **Single issue or independent issues:** Create and check out a separate `rework/<issue-number>-<short-slug>` branch (and separate Draft PR) per issue off `dev` / the resolved integration branch.
+     - **Multiple issues with overlapping changes in the same repo:** Group them onto a shared branch named `rework/<issue1>-<issue2>` (or `rework/<primary-issue>-and-more` when three or more issues overlap) off `dev` / the resolved integration branch, and open a combined Draft PR referencing all grouped issues.
+   - **Never** commit directly to `dev` and **never** use a `cursor/` branch prefix.
 
 ## 2. Implementation & Local Verification
 **Objective:** Implement all requested rework fixes (including clearly noted out-of-scope items) cleanly within repository architecture boundaries and prove local correctness before review gates run.
@@ -52,16 +56,16 @@ description: Address rework feedback on a GitHub issue by loading the issue, Imp
 **Objective:** Publish a clean, traceable Draft PR containing the rework summary and deliver a complete handoff report.
 
 ### Execution Procedure:
-1. **Commit & Push:** Commit all verified changes on the `rework/<issueNumber>-<short-slug>` branch with clear commit messages and push to `origin` (`git push -u origin rework/<issueNumber>-<short-slug>`).
-2. **Open Draft PR:**
-   - Create the PR as a **Draft PR** (`draft: true`) targeting `dev` (or the resolved integration/base branch).
-   - Link the source issue in the PR description per repository conventions (for example, `Part of sierradata/com.sierradata.frontend#<N>` or `Fixes sierradata/<repo>#<N>`).
+1. **Commit & Push:** Commit all verified changes on each `rework/...` branch with clear commit messages and push to `origin` (`git push -u origin <rework-branch>`).
+2. **Open Draft PR(s):**
+   - Create each PR as a **Draft PR** (`draft: true`) targeting `dev` (or the resolved integration/base branch) — one Draft PR per independent issue branch, or one combined Draft PR for a grouped overlapping branch (`rework/<issue1>-<issue2>` / `rework/<primary-issue>-and-more`).
+   - Link every covered source issue in the PR description per repository conventions (for example, `Part of sierradata/com.sierradata.frontend#<N>` or `Fixes sierradata/<repo>#<N>`).
    - Include in the PR description:
-     - The **Requested Fixes** and **Why Each Was Missed** summary (including any out-of-scope callouts).
+     - The per-issue **Requested Fixes** and **Why Each Was Missed** summary (including any out-of-scope callouts).
      - **Fix Details** (files/components changed and verification performed).
 3. **Final Handoff Report:** Report the following clearly in the final summary:
    - Draft PR URL(s), target repo(s), branch name(s), and final commit SHA(s).
-   - Rework summary (requested fixes, why each was missed / out-of-scope notes, and fix details).
+   - Per-issue rework summary (requested fixes, why each was missed / out-of-scope notes, and fix details).
    - Test, typecheck, and lint summary (exact commands run and pass/fail results).
-   - Review-gate summary covering **`bugbot`**, **`security-review`**, and **`business-rule-review`** outcomes.
+   - Review-gate summary covering **`bugbot`**, **`security-review`**, and **`business-rule-review`** outcomes (scoped strictly to `origin/dev...HEAD` / `dev...HEAD`).
    - Any manual follow-ups required outside the sandbox (for example, `cd ios && pod install` on Mac, native mobile builds, or environment/secret steps).
