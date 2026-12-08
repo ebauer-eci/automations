@@ -17,38 +17,6 @@ SDLC skills and design-governance rules for **ECI Builders**, packaged as a Curs
 
 ---
 
-## End-to-End SDLC Workflow
-
-```text
-  GitHub Issue (#N)
-         │
-         ▼
-     /scope <N>
-         ├── Right-sized ──────────────────────────┐
-         └── Overscoped                            │
-              ├── Shared foundation slice(s)       │
-              ├── Independent vertical slices      │
-              └── Isolated blocked/deferred slices │
-                    │ (sub-issues linked +         │
-                    │  assignees/labels copied)    │
-                    ▼                              ▼
-                 /plan <N>   (or weekly batch via /plan)
-                    │
-                    ├── /sync [<N>] (pull assigned GitHub plans & review verdicts)
-                    ├── Open blockers / gaps ──▶ Label: Incomplete (stops /build)
-                    └── Definition of Ready  ──▶ Label: Ready
-                                                      │
-                                                      ▼
-                                                  /build <N>  (or /build rework <N...>)
-                                                      │ (feature/ or rework/ branch -> tests/lint
-                                                      │  -> business-rule-review gate)
-                                                      ▼
-                                                   Draft PR  ◀──▶  /test <N> [--full] (yarn test)
-                                                      │       ◀──▶  /review <N> (bugbot + security)
-```
-
----
-
 ## Core Workflow Skills
 
 ### 1. `/sync` — Pull Assigned GitHub Plans & Review Verdicts
