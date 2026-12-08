@@ -17,36 +17,6 @@ SDLC skills and design-governance rules for **ECI Builders**, packaged as a Curs
 
 ---
 
-## Installation
-
-### Cursor IDE (Personal / Project Scope)
-1. Open **Customize** in the Cursor sidebar.
-2. Select **From GitHub Repository** and enter `https://github.com/ebauer-eci/automations`.
-3. Select **`builder-automations`**, click **Install**, and choose **User** (available across all repos) or **Project** scope.
-
-### Cursor CLI
-Register the marketplace repository, then install/enable **`builder-automations`** in **Customize**:
-
-```bash
-/Applications/Cursor.app/Contents/Resources/app/bin/cursor agent plugin marketplace add https://github.com/ebauer-eci/automations
-```
-
-For local ad-hoc CLI sessions without installing from GitHub:
-
-```bash
-/Applications/Cursor.app/Contents/Resources/app/bin/cursor agent --plugin-dir /path/to/automations
-```
-
-### Team / Cloud Agents (Enterprise Dashboard)
-1. Go to **Cursor Dashboard → Plugins & MCPs → Team marketplaces → New marketplace**.
-2. Choose **Import from repository** and enter `https://github.com/ebauer-eci/automations`.
-3. Add **`builder-automations`** and set its install policy (**Default On** or **Required**). Hosted Cloud Agents receive account- and team-installed marketplace plugins automatically.
-
-### Multi-Root Workspace (`sds.code-workspace`)
-Including `automations` as a folder in a Cursor `.code-workspace` automatically loads `.cursor/skills/` and `.cursor/rules/` from the workspace.
-
----
-
 ## End-to-End SDLC Workflow
 
 ```text
