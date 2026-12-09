@@ -49,15 +49,13 @@
    - Documented constraints, external dependencies, explicit assumptions, and residual risks
    - Zero unresolved placeholders (`TODO`, `TBD`, `TBC`, `WIP`, trailing `?`) or unquantified subjective adjectives
 
-## 4. Session Completion & Handoff
-**Objective:** Conclude only after shared understanding is confirmed and deliver a Definition-of-Ready specification summary without premature code edits or unrequested plans.
+## 4. Session Completion, `to-spec` Synthesis & Handoff
+**Objective:** Once shared understanding is confirmed, synthesize the settled specification via `to-spec` (updating the target GitHub issue or outputting in chat) without premature code edits or unrequested implementation plans.
 
 ### Execution Procedure:
-1. **Confirm Shared Understanding:** Continue rounds until the design-tree frontier is empty and the user confirms shared understanding.
-2. **Deliver Settled Spec Summary:** Summarize:
-   - **Source:** GitHub issue link (or plain-text brief)
-   - **Intent, Scope & Edge Cases:** Settled requirements, boundaries, and resolved edge-case scenarios
-   - **Domain Docs Updated:** `GLOSSARY.md` terms added/updated and any `docs/adr/` files written (or `None qualified`)
-   - **Contracts, NFRs, Constraints & Risks:** Settled non-functional, security, and cross-repo boundaries
-   - **Recommended Next Step:** Suggest running `/spec-review` (if auditing a written spec), `/scope <issueNumber>` (if the issue needs decomposition), or `/plan <issueNumber>` (or creating/updating the GitHub issue if the user asks).
-3. **Scope Guardrail:** Never edit application source code or fabricate an `Implementation Plan` during `/spec`; only `GLOSSARY.md` and `docs/adr/` are written inline unless the user explicitly asks to publish or update a GitHub issue.
+1. **Confirm Readiness for Spec Generation:** Continue grilling rounds until the design-tree frontier is empty and the user explicitly confirms they have reached shared understanding and are ready for the spec to be generated.
+2. **Invoke `to-spec` as the Final Step:** Read and follow `../to-spec/SKILL.md`, passing along the full session context (settled decisions, `GLOSSARY.md` vocabulary, created/consulted `docs/adr/` files, and `spec-rules` alignment) plus the target GitHub issue reference (`<owner>/<repo>#<number>`) if one was supplied:
+   - Propose and confirm the testing **seam(s)** with the user per `to-spec` Step 2 before emitting the full spec.
+   - **If a GitHub issue was supplied** (e.g., `/spec 6595` or `/spec owner/repo#number`): update that GitHub issue's body with the generated spec via GitHub MCP or `gh issue edit` (do **not** apply `Ready` or `ready-for-agent` labels).
+   - **If plain text was supplied** (e.g., `/spec Add offline barcode scanning`): output the full generated spec in chat without creating a GitHub issue unless asked.
+3. **Scope Guardrail & Next Step:** Never edit application source code or fabricate an `Implementation Plan` during `/spec`; only `GLOSSARY.md`, `docs/adr/`, and (when an issue was supplied) the target GitHub issue body are updated. Recommend `/spec-review`, `/scope <issueNumber>`, or `/plan <issueNumber>` as the next step.

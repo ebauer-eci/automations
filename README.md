@@ -5,13 +5,14 @@ SDLC skills and design-governance rules for **ECI Builders**, packaged as a Curs
 | Command | Example | Description |
 | :--- | :--- | :--- |
 | **`/sync`** | `/sync` or `/sync 6585` | Pull the latest `Implementation Plan` comments from open GitHub issues assigned to you (or refresh a specific issue), evaluate against `plan-rules` / `plan-review`, sync **For Review** tasks, and report verdicts. |
-| **`/spec`** | `/spec 6595` or `/spec Add offline barcode scanning` | Feed a GitHub issue (`#N` or `owner/repo#N`) or plain-text idea into `/grill-with-docs` (`grilling` + `domain-modeling`) to sharpen requirements against `spec-rules` while updating `GLOSSARY.md` and `docs/adr/` inline. |
+| **`/spec`** | `/spec 6595` or `/spec Add offline barcode scanning` | Feed a GitHub issue (`#N` or `owner/repo#N`) or plain-text idea into `/grill-with-docs` (`grilling` + `domain-modeling`) aligned with `spec-rules`, updating `GLOSSARY.md` and `docs/adr/` inline, then hand off to `/to-spec` (updating the GitHub issue body when an issue was supplied, or outputting in chat for plain text). |
 | **`/scope`** | `/scope 6484` | Evaluate an individual GitHub issue; if overscoped, split into right-sized child sub-issues, isolate blockers, copy assignees/labels, link sub-issues, and generate child `Implementation Plan`s with `Ready`/`Incomplete` labels. |
 | **`/plan`** | `/plan 6585` or `/plan` | Author and publish a rule-compliant `Implementation Plan` comment for a specific issue (or the past 7 days of open issues), sync to **Bolt Enterprise**, and apply `Ready`/`Incomplete` labels. |
 | **`/build`** | `/build 6585` or `/build rework 6483 6484` | Implement a `Ready` plan on `feature/` branches—or use `rework <issues>` to address QA/review feedback on `rework/` branches—run targeted tests/lint, pass `business-rule-review` (when touching backend/domain/SQL), and open Draft PR(s). |
 | **`/review`** | `/review 6585` | Run `bugbot` and `security-review` strictly scoped to `origin/dev...HEAD` / `dev...HEAD` for an issue across touched workspace repos. |
 | **`/test`** | `/test 6582` or `/test 6582 --full` | Run `yarn test` on test files created/modified for an issue (no full-suite fallback), or pass `--full` / `full` to run the full `yarn test` suite across touched repos. |
 | **`/grill-with-docs`** | `/grill-with-docs` | *(Supporting)* Run a round-by-round `grilling` + `domain-modeling` interview directly in a repo to settle design decisions and maintain `GLOSSARY.md` and `docs/adr/` inline. |
+| **`/to-spec`** | `/to-spec` or `/to-spec sierradata/com.sierradata.frontend#6595` | *(Supporting)* Synthesize settled conversation context into a spec (confirming test seams first, no fresh interview) and write it to a supplied GitHub issue body or output it in chat. |
 | **`/spec-review`** | `/spec-review` | *(Supporting)* Audit a specification for Definition of Ready compliance, placeholders, NFR/security boundaries, and architecture/contract consistency. |
 | **`/plan-review`** | `/plan-review` | *(Supporting)* Audit an implementation plan for bi-directional `[REQ-xx]` ↔ `[TASK-xx]` traceability, cross-repo sequencing, and deterministic acceptance criteria. |
 
@@ -60,12 +61,12 @@ SDLC skills and design-governance rules for **ECI Builders**, packaged as a Curs
 1. **Input & Context Intake:** Accepts either a GitHub issue reference (fetching `title`, `body`, `comments`, `labels`, `assignees`, and linked PRs/sub-issues via GitHub MCP / `gh`) or a plain-text feature/problem brief.
 2. **Fact Lookup First:** Audits affected workspace repositories (`sqlgen`, `com.sierradata.backend`, `com.sierradata.frontend`, `com.sierradata.mobile`; ignoring `nodeskeleton`) and existing `GLOSSARY.md` / `GLOSSARY-MAP.md` / `docs/adr/` files before asking questions.
 3. **`/grill-with-docs` Interview (`grilling` + `domain-modeling`):** Feeds the context into `/grill-with-docs`, driving a round-by-round design-tree interview (`❓ Qn` + `➡️` recommended answers) while challenging terminology, testing edge-case scenarios, updating `GLOSSARY.md` inline, and offering `docs/adr/NNNN-slug.md` only when all three ADR gates hold.
-4. **`spec-rules` Alignment & Handoff:** Ensures concrete scope boundaries, contracts, NFRs, constraints, dependencies, and assumptions are settled without placeholders (`TODO`/`TBD`/`WIP`) and outputs a **Settled Spec Summary** ready for `/spec-review`, `/scope`, or `/plan`.
+4. **End-of-`/spec` `to-spec` Handoff:** Once you confirm shared understanding and readiness for spec generation, `/spec` runs `/to-spec` (`skills/to-spec/SKILL.md`), confirms the proposed testing seam(s) with you, and synthesizes the `spec-rules`-aligned specification—updating the target GitHub issue body when an issue was supplied (without applying `Ready`/`ready-for-agent`) or outputting the spec in chat for plain-text `/spec`.
 
 **Outputs:**
 - Inline updates to `GLOSSARY.md` (lazily created on first resolved term; zero implementation details)
 - Qualifying ADR file(s) under `docs/adr/` (lazily created only when all three ADR gates pass)
-- Settled Spec Summary aligned with `spec-rules`
+- Synthesized specification via `to-spec` (written to the supplied GitHub issue body, or output in chat for plain-text `/spec`)
 
 ---
 
@@ -216,12 +217,13 @@ SDLC skills and design-governance rules for **ECI Builders**, packaged as a Curs
 | **`grill-with-docs`** | `skills/grill-with-docs/SKILL.md` | User-invoked orchestration skill that loads `grilling` and `domain-modeling` together for Cursor and `Skill`-tool harnesses (imported from [`mattpocock/skills`](https://github.com/mattpocock/skills)). |
 | **`grilling`** | `skills/grilling/SKILL.md` | Model-invoked round-by-round design-tree interview primitive (`❓ Qn` + `➡️` recommended answers, looking up facts before asking decisions; imported from [`mattpocock/skills`](https://github.com/mattpocock/skills)). |
 | **`domain-modeling`** | `skills/domain-modeling/SKILL.md` | Model-invoked discipline for challenging terminology, stress-testing edge cases, updating `GLOSSARY.md` inline (`GLOSSARY-FORMAT.md`), and writing sparse ADRs in `docs/adr/` (`ADR-FORMAT.md`) (imported from [`mattpocock/skills`](https://github.com/mattpocock/skills)). |
+| **`to-spec`** | `skills/to-spec/SKILL.md` | User-invoked synthesis skill invoked at the end of `/spec` (or standalone) to confirm test seams and write a settled spec to a supplied GitHub issue body or chat without re-interviewing (imported from [`mattpocock/skills`](https://github.com/mattpocock/skills)). |
 | **`spec-rules`** | `rules/spec-rules.mdc` | Enforces Definition of Ready, zero unresolved placeholders (`TODO`/`TBD`/`WIP`), handover prerequisites (scope, ADRs, contracts, NFRs, constraints, risks), and post-approval spec immutability (`Stale` on edit). |
 | **`spec-review`** | `skills/spec-review/SKILL.md` | Audits specs for placeholders/ambiguous adjectives, NFR & security boundaries (auth, rate limiting, PII, timeouts), and architecture/contract consistency with existing schemas and ADRs. |
 | **`plan-rules`** | `rules/plan-rules.mdc` | Enforces zero-trust coverage (no self-reported `%` scores), mandatory task-to-acceptance-criteria linkage, multi-repo producer/consumer & merge sequencing, full re-review on rejection, `Suggest`/`Draft` planner autonomy, and formal decision states (`Ready`, `Not Ready`, `Incomplete`, `Stale`). |
 | **`plan-review`** | `skills/plan-review/SKILL.md` | Mechanically audits plans via forward/backward `[REQ-xx]` ↔ `[TASK-xx]` traceability matrices, cross-repo seam & sequencing checks, and deterministic pass/fail assertions + automated test coverage per task. |
 
-> **Attribution:** `grill-with-docs`, `grilling`, and `domain-modeling` are imported from [`mattpocock/skills`](https://github.com/mattpocock/skills) under the MIT License (`Copyright (c) 2026 Matt Pocock`; see the `LICENSE` file in each imported skill directory).
+> **Attribution:** `grill-with-docs`, `grilling`, `domain-modeling`, and `to-spec` are imported from [`mattpocock/skills`](https://github.com/mattpocock/skills) under the MIT License (`Copyright (c) 2026 Matt Pocock`; see the `LICENSE` file in each imported skill directory).
 
 ---
 
