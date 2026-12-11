@@ -7,7 +7,7 @@ SDLC skills and design-governance rules for **ECI Builders**, packaged as a Curs
 | **`/sync`** | `/sync` or `/sync 6585` | Pull the latest `Implementation Plan` comments from open GitHub issues assigned to you (or refresh a specific issue), evaluate against `plan-rules` / `plan-review`, sync **For Review** tasks, and report verdicts. |
 | **`/spec`** | `/spec 6595` or `/spec Add offline barcode scanning` | Feed a GitHub issue (`#N` or `owner/repo#N`) or plain-text idea into `/grill-with-docs` (`grilling` + `domain-modeling`) aligned with `spec-rules`, updating `GLOSSARY.md` and `docs/adr/` inline, then hand off to `/to-spec` (updating the GitHub issue body when an issue was supplied, or outputting in chat for plain text). |
 | **`/scope`** | `/scope 6484` | Evaluate an individual GitHub issue; if overscoped, split into right-sized child sub-issues, isolate blockers, copy assignees/labels, link sub-issues, and generate child `Implementation Plan`s with `Ready`/`Incomplete` labels. |
-| **`/plan`** | `/plan 6585` or `/plan` | Author and publish a rule-compliant `Implementation Plan` comment for a specific issue (or the past 7 days of open issues), sync to **Bolt Enterprise**, and apply `Ready`/`Incomplete` labels. |
+| **`/plan`** | `/plan 6585` or `/plan` | Author and publish a rule-compliant `Implementation Plan` as a secret GitHub Gist linked in a concise GitHub issue comment (updating any existing plan gist/comment), sync to **Bolt Enterprise**, and apply `Ready`/`Incomplete` labels. |
 | **`/build`** | `/build 6585` or `/build rework 6483 6484` | Implement a `Ready` plan on `feature/` branches—or use `rework <issues>` to address QA/review feedback on `rework/` branches—run targeted tests/lint, pass `business-rule-review` (when touching backend/domain/SQL), and open Draft PR(s). |
 | **`/review`** | `/review 6585` | Run `bugbot` and `security-review` strictly scoped to `origin/dev...HEAD` / `dev...HEAD` for an issue across touched workspace repos. |
 | **`/test`** | `/test 6582` or `/test 6582 --full` | Run `yarn test` on test files created/modified for an issue (no full-suite fallback), or pass `--full` / `full` to run the full `yarn test` suite across touched repos. |
@@ -35,7 +35,7 @@ SDLC skills and design-governance rules for **ECI Builders**, packaged as a Curs
 
 **Behavior:**
 1. **User & Issue Discovery:** Resolves the current GitHub user (`gh api user --jq .login` or GitHub MCP `get_me`) and fetches open assigned issues (in batch mode, skipping issues already tracked in `for-review`, `in-progress`, `queued`, `done`, or `canceled`).
-2. **Plan Extraction & Storage:** Extracts the latest `Implementation Plan` comment from each target issue and writes/updates `docs/issue-<number>-plan.md` in the **Bolt Enterprise** project store.
+2. **Plan Extraction & Storage:** Extracts the latest plan from each target issue's `Implementation Plan` comment (fetching the linked secret GitHub Gist when present, or falling back to legacy inline comments) and writes/updates `docs/issue-<number>-plan.md` in the **Bolt Enterprise** project store (keeping any updated local plan in parity with its GitHub Gist and issue comment).
 3. **Governance Evaluation:** Audits each plan against `plan-rules` and `plan-review` (traceability, cross-repo seams/sequencing, acceptance criteria, test coverage) and determines its formal decision state (`Ready`, `Not Ready`, `Incomplete`, or `Stale`).
 4. **Tracker Sync & Report:** Creates a **For Review** task linking the `docs/` file (or updates the existing task's `internal_notes` and `ready`/`incomplete` tag on targeted refresh) and reports all synced plans and review verdicts.
 
@@ -91,12 +91,12 @@ SDLC skills and design-governance rules for **ECI Builders**, packaged as a Curs
      - **Isolated Blockers / Deferred Scope** (missing features, open ADRs, or ambiguous specs so they do not hold back unblocked slices)
 3. **Confirmation & Child Creation:** Presents the breakdown (titles, `[REQ-xx]` coverage, target repos, dependencies, blockers) for confirmation unless immediate creation was authorized, then creates each child issue referencing `Part of <owner>/<repo>#<parentNumber>`.
 4. **Metadata, Sub-Issues & Parent Summary:** Copies the parent's `assignees` and area/product labels (excluding per-issue readiness labels) to every child, links each child as a formal GitHub sub-issue, and posts a summary comment on the parent issue with the dependency map and coordination seams.
-5. **Child Planning & Readiness Labeling:** Runs `/plan` on each newly created child issue, posts `# Implementation Plan: ...` on each child, applies `Ready` or `Incomplete`, and syncs plans/verdicts to the **Bolt Enterprise** Cursor project when applicable.
+5. **Child Planning & Readiness Labeling:** Runs `/plan` on each newly created child issue, publishes each plan as a secret GitHub Gist linked in a concise `# Implementation Plan: ...` comment, applies `Ready` or `Incomplete`, and syncs plans/verdicts to the **Bolt Enterprise** Cursor project when applicable.
 
 **Outputs:**
 - Linked GitHub child sub-issues with inherited `assignees` and area/product labels
 - Summary comment on the parent issue
-- `Implementation Plan` comment and `Ready` / `Incomplete` label on every child issue
+- Secret GitHub Gist, linked `Implementation Plan` summary comment, and `Ready` / `Incomplete` label on every child issue
 
 ---
 
@@ -119,13 +119,14 @@ SDLC skills and design-governance rules for **ECI Builders**, packaged as a Curs
    - Documents cross-repo producer/consumer seams and merge/deployment order (`schema/DB → service API → mocks/client UI`).
    - Attaches deterministic acceptance criteria and automated test coverage (or an explicit waiver note) to every task.
    - Records a formal `plan-rules` decision state (`Ready`, `Not Ready`, `Incomplete`, or `Stale`).
-4. **Publication & Project Sync:** Posts the plan on the GitHub issue headed by `Implementation Plan` (e.g., `# Implementation Plan: <Issue Title>`), saves/updates `docs/issue-<number>-plan.md` in the **Bolt Enterprise** project store, and creates/updates the **For Review** task with the verdict in `internal_notes`.
+4. **Publication & Project Sync:** Publishes (or updates in place) the full plan as a **secret GitHub Gist** (`never --public`), posts or updates a concise GitHub issue comment headed by `Implementation Plan` (e.g., `# Implementation Plan: <Issue Title>`) linking the gist and summarizing verdict/blockers instead of embedding the full plan inline, saves/updates `docs/issue-<number>-plan.md` in the **Bolt Enterprise** project store in strict parity with the gist, and creates/updates the **For Review** task with the verdict and gist URL in `internal_notes`.
 5. **Readiness Labeling:**
    - Applies `Ready` on GitHub (removing `Incomplete`) + `ready` tag in **Bolt Enterprise** when both spec and plan checks pass as `Ready`.
    - Applies `Incomplete` on GitHub (removing `Ready`) + `incomplete` tag in **Bolt Enterprise** when open blockers or `FAIL` findings remain.
 
 **Outputs:**
-- GitHub comment beginning with `# Implementation Plan`
+- Secret GitHub Gist containing the full plan Markdown (`issue-<number>-plan.md`)
+- Concise GitHub issue comment beginning with `# Implementation Plan` linking the secret gist and verdict
 - Synced `docs/issue-<number>-plan.md` + **For Review** task in **Bolt Enterprise**
 - `Ready` or `Incomplete` GitHub label and matching project tag
 

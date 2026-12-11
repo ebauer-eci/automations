@@ -10,12 +10,12 @@
    - **Rework Mode:** `/build rework <issueNumber(s)>`, `/build rework #<issueNumber>`, `/build rework 6483 6484`, `/build rework #6483, #6484`, or `build rework <owner>/<repo>#<issueNumber>` (addresses post-build/QA rework feedback on `rework/`).
    - Default repository when only issue numbers are provided: `sierradata/com.sierradata.frontend`.
 2. **Pre-Flight in Standard Build Mode (`/build <issueNumber>`):**
-   - Locate the synced plan in the **Bolt Enterprise** project store (`docs/issue-<N>-plan.md`) or the corresponding GitHub `Implementation Plan` comment (keeping both in parity if one was recently updated).
+   - Locate the synced plan in the **Bolt Enterprise** project store (`docs/issue-<N>-plan.md`) or the corresponding GitHub `Implementation Plan` comment (fetching the linked secret GitHub Gist via `gh gist view <gistId-or-url> --raw` when the comment links a gist, and keeping `docs/`, gist, and comment in parity if updated).
    - Verify the recorded `plan-rules` / `plan-review` decision state is `Ready`.
    - If the state is `Incomplete` (or `Not Ready` / `Stale`), **stop immediately** before editing any code and surface the open `[GAP-*]` blockers (or missing contracts/approvals) for resolution.
 3. **Pre-Flight in Rework Mode (`/build rework <issueNumber(s)>`):**
    - Parse and deduplicate all specified issue numbers in order.
-   - For each issue, fetch the GitHub issue (title, body, labels, linked PRs/branches, and all comments), load its `Implementation Plan` comment and/or synced `docs/issue-<N>-plan.md`, and read the rework feedback comment(s) (QA findings, tester notes, or reviewer checklists). If no rework feedback is present on an issue, **stop and surface that clearly** for that issue before editing code.
+   - For each issue, fetch the GitHub issue (title, body, labels, linked PRs/branches, and all comments), load its `Implementation Plan` (fetching any linked secret GitHub Gist via `gh gist view`) and/or synced `docs/issue-<N>-plan.md`, and read the rework feedback comment(s) (QA findings, tester notes, or reviewer checklists). If no rework feedback is present on an issue, **stop and surface that clearly** for that issue before editing code.
    - Before implementing, write a clear, per-issue plain-English summary covering:
      - **Requested Fixes:** An itemized list of every fix requested in that issue's rework feedback.
      - **Why Each Was Missed:** A plain-language explanation for each item (for example: *missed requirement*, *edge case*, *wrong assumption*, or explicitly ***out of scope*** relative to the original `Implementation Plan` — calling out out-of-scope items clearly while still implementing them).

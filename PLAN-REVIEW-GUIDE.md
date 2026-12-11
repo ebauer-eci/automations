@@ -6,7 +6,7 @@ A plain-language guide to reading, reviewing, and unblocking the **Implementatio
 
 ## 1. What a Plan Is & Why `Ready` vs `Incomplete` Matters
 
-An **Implementation Plan** is the technical blueprint posted as a GitHub issue comment (and synced into **Bolt Enterprise**) before any code is written. It translates a feature request or bug report into verified files, API contracts, tasks, test coverage, and cross-repo merge order.
+An **Implementation Plan** is the technical blueprint published as a secret GitHub Gist (linked from a concise `Implementation Plan` GitHub issue comment and synced into **Bolt Enterprise**) before any code is written. It translates a feature request or bug report into verified files, API contracts, tasks, test coverage, and cross-repo merge order.
 
 Every plan ends with a formal **`plan-rules` Decision State**:
 
@@ -97,7 +97,7 @@ When reviewing a plan, you will see two kinds of decision items:
 
 ### How `/plan` or `/sync` Updates the Plan to `Ready`
 - **Re-run `/plan <issueNumber>`** after posting your answers on the GitHub issue:
-  - Per `plan-rules`, `/plan` re-audits the issue, comments, and codebase **from scratch** (never a partial diff), incorporates your decisions into the tasks and acceptance criteria, posts an updated `# Implementation Plan` comment on GitHub, updates the synced plan in **Bolt Enterprise**, and flips the GitHub label from `Incomplete` to **`Ready`**.
+  - Per `plan-rules`, `/plan` re-audits the issue, comments, and codebase **from scratch** (never a partial diff), incorporates your decisions into the tasks and acceptance criteria, updates the secret GitHub Gist and linked `# Implementation Plan` summary comment on GitHub (or creates them if missing), updates the synced plan in **Bolt Enterprise**, and flips the GitHub label from `Incomplete` to **`Ready`**.
 - **Run `/sync <issueNumber>`** if an updated `Implementation Plan` comment was already posted on GitHub and you want to pull the latest version into **Bolt Enterprise** and re-run the `plan-rules` / `plan-review` verdict check locally.
 - Once the plan shows **`Ready`**, run **`/build <issueNumber>`** to implement it.
 

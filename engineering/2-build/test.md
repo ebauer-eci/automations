@@ -10,7 +10,7 @@
    - **Full-Suite Mode (`full` flag):** `/test <issueNumber> --full`, `/test <issueNumber> full`, `/test #<issueNumber> --full`, or `/test #<issueNumber> full`.
    - Default repository when only an issue number is provided: `sierradata/com.sierradata.frontend`.
 2. **Resolve Touched Repositories:** Identify every repository associated with the issue by checking:
-   - The GitHub issue body, comments (including `Implementation Plan`), or synced `docs/issue-<N>-plan.md` (`Target Repositories`).
+   - The GitHub issue body, comments (including `Implementation Plan` and any linked plan gist), or synced `docs/issue-<N>-plan.md` (`Target Repositories`).
    - Linked Pull Requests or branches referencing `#<N>`.
    - Local workspace repositories with checked-out or matching `feature/*<N>*` branches (ignoring retired repositories such as `nodeskeleton`).
 
