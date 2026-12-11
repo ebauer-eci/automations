@@ -18,14 +18,15 @@ Every feature or bug fix moves through the same predictable sequence:
   2. /spec <N | text>  ──▶ Feeds an issue or plain-text idea into /grill-with-docs
         │                  (grilling + domain-modeling) to settle spec-rules,
         │                  GLOSSARY.md, and docs/adr/, then hands off to /to-spec
-        │                  (updates GitHub issue body or outputs spec in chat)
+        │                  (publishes Request + Spec gists & updates issue body
+        │                  with 1.) Design checklist, or outputs spec in chat)
         ▼
   3. /scope <N>        ──▶ Splits overscoped issues into child sub-issues
         │                  (or hands right-sized issues straight to /plan)
         ▼
   4. /plan <N>         ──▶ Publishes the plan as a secret GitHub Gist, links it
-        │                  in a concise Implementation Plan comment, and labels
-        │                  the issue Ready or Incomplete
+        │                  in a concise Implementation Plan comment and the
+        │                  1.) Design checklist, and labels Ready or Incomplete
         ▼
   5. Review & Decisions ─▶ Resolve any [GAP-*] or ADR blockers (see PLAN-REVIEW-GUIDE.md),
         │                  then re-run /plan <N> (or /sync <N>) until Ready
@@ -79,7 +80,7 @@ You do not always have to start at Step 1. Pick your entry point based on where 
   1. Looks up codebase facts and existing `GLOSSARY.md` / `GLOSSARY-MAP.md` / `docs/adr/` files across touched repositories (`sqlgen`, `com.sierradata.backend`, `com.sierradata.frontend`, `com.sierradata.mobile`; ignoring `nodeskeleton`) before asking questions.
   2. Feeds the issue context or plain-text brief into **`/grill-with-docs`**, which runs **`grilling`** (round-by-round design-tree questions with `❓ Qn` and `➡️` recommendations, waiting for your answers between rounds) alongside **`domain-modeling`**.
   3. Updates `GLOSSARY.md` inline as domain terms crystallize (lazily created, pure vocabulary, zero implementation details) and offers sparse ADRs in `docs/adr/` only when a decision is hard to reverse, surprising without context, and the result of a real trade-off.
-  4. Once you answer all rounds and confirm you are ready for the spec to be generated, `/spec` invokes **`to-spec`** (`skills/to-spec/SKILL.md`): it confirms your testing **seam(s)** first, then synthesizes the `spec-rules`-aligned specification—updating the supplied GitHub issue's body (without applying `Ready`/`ready-for-agent`) or outputting the spec directly in chat for plain-text `/spec`.
+  4. Once you answer all rounds and confirm you are ready for the spec to be generated, `/spec` invokes **`to-spec`** (`skills/to-spec/SKILL.md`): it confirms your testing **seam(s)** first, then synthesizes the `spec-rules`-aligned specification—for a GitHub issue, archiving the original request to a secret `issue-<number>-request.md` gist (preserving any existing `Request` link on re-run), publishing the full spec to a secret `issue-<number>-spec.md` gist, and replacing the issue body with the `1.) Design` checklist (`Request` and `Specification` checked/linked, keeping any existing `Implementation Plan` state) plus all spec sections except `Implementation Decisions` and `Testing Decisions` (without applying `Ready`/`ready-for-agent`); or outputting the full spec directly in chat for plain-text `/spec`.
 - *(Supporting commands: You can also invoke **`/grill-with-docs`** directly inside a repository when you want a `grilling` + `domain-modeling` session without GitHub issue intake, or **`/to-spec`** when decisions are already settled in the current conversation and just need synthesis.)*
 
 ### Step 3: `/scope <issue>` — Size and Split Overscoped Issues
@@ -97,6 +98,7 @@ You do not always have to start at Step 1. Pick your entry point based on where 
   - Audits the real codebases and applies `spec-rules`, `spec-review`, `plan-rules`, and `plan-review` in `Suggest` / `Draft` mode (never edits application code).
   - Publishes (or updates in place) the full plan—containing the codebase baseline, `[GAP-*]` / `Blocker #*` items, `[REQ-*]` requirements, `[TASK-*]` tasks with acceptance criteria and tests, and cross-repo merge order—as a **secret GitHub Gist** (`issue-<number>-plan.md`).
   - Posts or updates a concise comment on the GitHub issue starting with `# Implementation Plan: ...` that links the secret gist and summarizes the verdict, target repositories, and any open blockers (never pasting the full plan body inline).
+  - Updates the issue description's `1.) Design` checklist (`- [x] [Implementation Plan](<plan-gist-url>)`), preserving existing `Request`/`Specification` links and the rest of the issue description.
   - Syncs `docs/issue-<number>-plan.md` (in strict parity with the gist) and a **For Review** task in **Bolt Enterprise**.
   - Applies the **`Ready`** label on GitHub if all spec and plan checks pass, or **`Incomplete`** if open blockers or gaps remain.
 - **When to re-run it:** Whenever you answer `[GAP-*]` or ADR questions on the GitHub issue—or whenever the issue requirements change (`Stale`)—re-run `/plan <issue>` so the plan is regenerated from scratch and flipped to **`Ready`**.
@@ -136,9 +138,9 @@ You do not always have to start at Step 1. Pick your entry point based on where 
 | :--- | :--- | :--- |
 | GitHub issues assigned to you already have `Implementation Plan` comments not in your tracker | `/sync` | Imports new plans into **Bolt Enterprise** and reports their `plan-rules` / `plan-review` verdicts. |
 | A specific GitHub issue's `Implementation Plan` gist or comment was updated externally | `/sync <issue>` | Refreshes `docs/issue-<number>-plan.md` and re-evaluates its verdict without duplicating tasks. |
-| Raw idea or unclear GitHub issue needs requirements & terminology settled first | `/spec <issue \| text>` | Runs `/grill-with-docs` (`grilling` + `domain-modeling`) against `spec-rules`, updates `GLOSSARY.md` / `docs/adr/` inline, and finishes with `/to-spec` (updating the GitHub issue body or outputting in chat). |
+| Raw idea or unclear GitHub issue needs requirements & terminology settled first | `/spec <issue \| text>` | Runs `/grill-with-docs` (`grilling` + `domain-modeling`) against `spec-rules`, updates `GLOSSARY.md` / `docs/adr/` inline, and finishes with `/to-spec` (archiving Request + Spec to secret gists and updating the issue body with the `1.) Design` checklist, or outputting in chat). |
 | You want a direct `grilling` + `domain-modeling` session in a repo without issue lookup | `/grill-with-docs` | Runs round-by-round design-tree grilling and updates `GLOSSARY.md` / `docs/adr/` directly. |
-| Decisions are already settled in conversation and ready to synthesize into a spec | `/to-spec` | Confirms testing seam(s) and synthesizes the conversation into a spec (updating a supplied GitHub issue body or outputting in chat) without re-interviewing. |
+| Decisions are already settled in conversation and ready to synthesize into a spec | `/to-spec` | Confirms testing seam(s) and synthesizes the conversation into a spec (archiving Request + Spec to secret gists and updating a supplied GitHub issue's `1.) Design` checklist + body, or outputting in chat) without re-interviewing. |
 | Brand-new large or multi-repo issue, no plan yet | `/scope <issue>` | Checks if it needs splitting into prerequisite, parallel, and blocked sub-issues before planning. |
 | Focused, single-slice issue with no `Implementation Plan` comment/gist | `/plan <issue>` | Audits the codebases, publishes the `Implementation Plan` as a secret GitHub Gist linked in an issue comment, and labels it `Ready` or `Incomplete`. |
 | Several open issues from the last 7 days have no plan yet | `/plan` | Batch-plans recent open issues missing an up-to-date `Implementation Plan` gist/comment. |

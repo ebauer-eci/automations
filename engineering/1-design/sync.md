@@ -22,7 +22,7 @@
    - **Legacy Inline Fallback:** Only if the `Implementation Plan` comment has no linked gist and embeds the plan directly, extract the plan body from the comment itself.
 2. **Save or Refresh Plan File & Maintain Gist Parity:**
    - In the **Bolt Enterprise** Cursor project store, save the extracted plan to `docs/issue-<number>-plan.md` (or update the existing linked `docs/` plan file on targeted refresh).
-   - If `docs/issue-<number>-plan.md` is updated locally during a refresh/re-evaluation so it differs from GitHub, update the linked secret GitHub Gist (`gh gist edit <gistId> --filename issue-<number>-plan.md <planFile>`, or create a new secret gist if none exists / existing is not editable) and keep the issue comment's gist link and verdict summary in sync so there are never two diverging plans.
+   - If `docs/issue-<number>-plan.md` is updated locally during a refresh/re-evaluation so it differs from GitHub, update the linked secret GitHub Gist (`gh gist edit <gistId> --filename issue-<number>-plan.md <planFile>`, or create a new secret gist if none exists / existing is not editable) and keep the issue comment's gist link, verdict summary, and the issue description's `1.) Design` `Implementation Plan` link in sync so there are never two diverging plans.
    - Verify the saved `docs/` file exists on disk before linking it in any tracker task.
 
 ## 3. Governance Evaluation (`plan-rules` & `plan-review`)

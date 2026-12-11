@@ -10,7 +10,7 @@ description: Audit software specifications for Definition of Ready compliance by
 **Objective:** Ensure the specification meets Definition of Ready standards before plan generation begins.
 
 ### Execution Procedure:
-1. Scan all text across the specification for marker tokens: TODO, TBD, TBC, WIP, Placeholder, or trailing question marks.
+1. Scan all text across the full specification (if reviewing a GitHub issue whose `1.) Design` checklist links a `[Specification](<spec-gist-url>)` secret GitHub Gist, fetch that gist via `gh gist view <gistId-or-url> --raw` so `Implementation Decisions` and `Testing Decisions` are included) for marker tokens: TODO, TBD, TBC, WIP, Placeholder, or trailing question marks.
 2. Flag subjective or unquantified adjectives: e.g., "fast", "intuitive", "robust", "scalable", "user-friendly".
 3. Require each qualitative statement to be replaced with a bounded metric (e.g.  "p95 latency < 200ms under 500 RPS").
 

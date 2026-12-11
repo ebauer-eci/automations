@@ -1,6 +1,6 @@
 ---
 name: to-spec
-description: "Turn the current conversation (or settled /spec session) into a spec and write it to the target GitHub issue or output it in chat: no interview, just synthesis of what you've already discussed."
+description: "Turn the current conversation (or settled /spec session) into a spec, archive the original issue description and full spec as secret GitHub Gists when targeting a GitHub issue (updating the issue body with the 1.) Design checklist and non-implementation spec sections), or output the spec in chat: no interview, just synthesis of what you've already discussed."
 disable-model-invocation: true
 ---
 
@@ -23,10 +23,27 @@ This skill takes the current conversation context and codebase understanding and
    - **Pause and check with the user that these seams match their expectations** before writing the full spec.
 
 3. **Write & Deliver the Spec:**
-   - Synthesize the spec using `<spec-template>` below (preserving all settled decisions without adding unconfirmed requirements).
+   - Synthesize the full spec using `<spec-template>` below (preserving all settled decisions without adding unconfirmed requirements).
    - **Delivery Mode:**
-     - **If a GitHub issue reference was supplied** (for example, via `/spec 6595` defaulting to `sierradata/com.sierradata.frontend`, or `/spec owner/repo#number` / `/to-spec owner/repo#number`): update that GitHub issue's body with the generated spec via GitHub MCP (`issue_write`) or `gh issue edit <number> --repo <owner>/<repo> --body-file <file>`. Do **not** apply `Ready`, `ready-for-agent`, or any execution label. Report the updated GitHub issue URL in chat.
-     - **If no GitHub issue reference was supplied** (for example, plain-text `/spec Add offline barcode scanning` or standalone `/to-spec`): output the full generated spec directly in chat. Do **not** create a new GitHub issue or apply triage labels unless the user explicitly asks you to publish one.
+     - **If a GitHub issue reference was supplied** (for example, via `/spec 6595` defaulting to `sierradata/com.sierradata.frontend`, or `/spec owner/repo#number` / `/to-spec owner/repo#number`):
+       1. **Fetch Current Issue Body & Preserve Existing `1.) Design` Links:** Read the current issue (`gh issue view <number> --repo <owner>/<repo> --json title,body,url` or GitHub MCP `get_issue`).
+          - **Re-run protection (`Request`):** If the current issue description already contains a `1.) Design` checklist with a `[Request](<request-gist-url>)` link, **preserve that existing `<request-gist-url>`** verbatim rather than overwriting the Request gist with the already-replaced body.
+          - **First run (`Request`):** Otherwise, publish the original GitHub issue description as a **secret** GitHub Gist named `issue-<number>-request.md` (`gh gist create <requestFile> -f issue-<number>-request.md -d "Original Request: <owner>/<repo>#<number> — <Issue Title>"` without `--public`, or `POST /gists` with `"public": false`; if the original body is empty, write `_No original issue description provided._`) and capture `<request-gist-url>`.
+          - **Preserve `Implementation Plan` status:** If the existing `1.) Design` checklist already contains a checked/linked `Implementation Plan` item (for example, `- [x] [Implementation Plan](<plan-gist-url>)`), keep that exact line; otherwise use `- [ ] Implementation Plan`.
+       2. **Publish Full Spec as a Secret GitHub Gist (`issue-<number>-spec.md`):**
+          - If the existing `1.) Design` checklist already links an editable `[Specification](<spec-gist-url>)` gist, update that secret gist in place with the full generated spec (`gh gist edit <specGistId> --filename issue-<number>-spec.md <specFile>` or `PATCH /gists/<specGistId>`). Otherwise, create a new **secret** GitHub Gist (`gh gist create <specFile> -f issue-<number>-spec.md -d "Specification: <owner>/<repo>#<number> — <Issue Title>"` without `--public`, or `POST /gists` with `"public": false`). Capture `<spec-gist-url>`.
+       3. **Replace the GitHub Issue Description:**
+          - Compose the new issue body starting with the `1.) Design` checklist:
+            ```markdown
+            1.) Design
+            - [x] [Request](<request-gist-url>)
+            - [x] [Specification](<spec-gist-url>)
+            - [ ] Implementation Plan
+            ```
+            *(using the preserved checked/linked `Implementation Plan` line instead of `- [ ] Implementation Plan` if already present on the issue)*, followed by everything from the newly generated spec **except** `## Implementation Decisions` and `## Testing Decisions` (keep those two sections exclusively in the `issue-<number>-spec.md` secret gist).
+          - Update the GitHub issue's body via GitHub MCP (`issue_write`) or `gh issue edit <number> --repo <owner>/<repo> --body-file <file>`. Do **not** apply `Ready`, `ready-for-agent`, or any execution label.
+          - Report the updated GitHub issue URL and both secret gist URLs (`Request` and `Specification`) in chat.
+     - **If no GitHub issue reference was supplied** (for example, plain-text `/spec Add offline barcode scanning` or standalone `/to-spec`): output the full generated spec directly in chat. Do **not** create a new GitHub issue, create gists, or apply triage labels unless the user explicitly asks you to publish one.
 
 <spec-template>
 

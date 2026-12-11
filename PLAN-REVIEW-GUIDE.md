@@ -97,7 +97,7 @@ When reviewing a plan, you will see two kinds of decision items:
 
 ### How `/plan` or `/sync` Updates the Plan to `Ready`
 - **Re-run `/plan <issueNumber>`** after posting your answers on the GitHub issue:
-  - Per `plan-rules`, `/plan` re-audits the issue, comments, and codebase **from scratch** (never a partial diff), incorporates your decisions into the tasks and acceptance criteria, updates the secret GitHub Gist and linked `# Implementation Plan` summary comment on GitHub (or creates them if missing), updates the synced plan in **Bolt Enterprise**, and flips the GitHub label from `Incomplete` to **`Ready`**.
+  - Per `plan-rules`, `/plan` re-audits the issue, comments, and codebase **from scratch** (never a partial diff), incorporates your decisions into the tasks and acceptance criteria, updates the secret GitHub Gist, linked `# Implementation Plan` summary comment, and `1.) Design` checklist link on GitHub (or creates them if missing), updates the synced plan in **Bolt Enterprise**, and flips the GitHub label from `Incomplete` to **`Ready`**.
 - **Run `/sync <issueNumber>`** if an updated `Implementation Plan` comment was already posted on GitHub and you want to pull the latest version into **Bolt Enterprise** and re-run the `plan-rules` / `plan-review` verdict check locally.
 - Once the plan shows **`Ready`**, run **`/build <issueNumber>`** to implement it.
 

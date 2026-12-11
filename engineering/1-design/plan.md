@@ -12,7 +12,7 @@
 **Objective:** Produce a compliant, cross-repo implementation plan grounded in verified codebases and governance rules.
 
 ### Execution Procedure:
-1. **Apply Design Governance:** Apply the `spec-rules` and `plan-rules` rules alongside the `spec-review` and `plan-review` skills.
+1. **Apply Design Governance:** Apply the `spec-rules` and `plan-rules` rules alongside the `spec-review` and `plan-review` skills. If the issue description's `1.) Design` checklist links a `[Specification](<spec-gist-url>)` or `[Request](<request-gist-url>)` secret GitHub Gist, fetch those gists (`gh gist view <gistId-or-url> --raw`) so `Implementation Decisions`, `Testing Decisions`, and original request context are included in the audit.
 2. **Verify Reality First:** Audit existing schemas, backend OpenAPI/routes, and client caches/APIs across affected repositories before proposing contracts or tasks; never invent unverified endpoints.
 3. **Structure for Mechanical Review (`plan-rules` / `plan-review`):**
    - Extract explicit requirement IDs (`[REQ-xx]`) and map them to discrete tasks (`[TASK-xx]`) via a bi-directional traceability matrix (no self-reported percentage completeness scores).
@@ -38,6 +38,14 @@
      - Summary of open `[GAP-*]` / `Blocker #*` items (if `Incomplete` / `Not Ready`, or proposed defaults if applicable)
      - Synced **Bolt Enterprise** store path (`docs/issue-<number>-plan.md`)
    - If an editable `Implementation Plan` comment already exists on the issue, update it in place (`gh api -X PATCH repos/<owner>/<repo>/issues/comments/<commentId> -F body=@<commentFile>`) to link the current gist and verdict; otherwise post a new comment (`gh issue comment <number> --repo <owner>/<repo> --body-file <commentFile>` or GitHub MCP).
+4. **Update the `1.) Design` Checklist in the Issue Description:**
+   - Update the GitHub issue body (`gh issue edit <number> --repo <owner>/<repo> --body-file <file>` or GitHub MCP `issue_write`) so its `1.) Design` checklist marks `Implementation Plan` complete and links the secret gist: replace `- [ ] Implementation Plan` (or any existing `Implementation Plan` line) with `- [x] [Implementation Plan](<plan-gist-url>)`, preserving the rest of the issue description and any existing `Request` / `Specification` links intact.
+   - If the issue description does not yet have a `1.) Design` section (e.g., `/to-spec` has not run yet), prepend:
+     ```markdown
+     1.) Design
+     - [x] [Implementation Plan](<plan-gist-url>)
+     ```
+     above the existing issue body without altering or overwriting the original description text.
 
 ## 4. Bolt Enterprise Cursor Project Delivery
 **Objective:** Ensure every resulting plan lands in the **Bolt Enterprise** Cursor project for review and execution tracking, in strict parity with its GitHub Gist.
