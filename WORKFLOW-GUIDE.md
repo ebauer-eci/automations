@@ -9,33 +9,29 @@ A plain-language walkthrough of the ECI Builder automation commands—from a raw
 Every feature or bug fix moves through the same predictable sequence:
 
 ```text
-  GitHub Issue (#N) or Raw Idea
+  GitHub Issue (#N)
         │
         ▼
   1. /sync [<N>]       ──▶ Pulls assigned GitHub plans into Bolt Enterprise
         │                  for review and records the plan-review verdict
         ▼
-  2. /spec <N | text>  ──▶ Feeds an issue or plain-text idea into /grill-with-docs
-        │                  (grilling + domain-modeling) to settle spec-rules,
-        │                  GLOSSARY.md, and docs/adr/ before scoping/planning
-        ▼
-  3. /scope <N>        ──▶ Splits overscoped issues into child sub-issues
+  2. /scope <N>        ──▶ Splits overscoped issues into child sub-issues
         │                  (or hands right-sized issues straight to /plan)
         ▼
-  4. /plan <N>         ──▶ Writes the Implementation Plan comment on GitHub
+  3. /plan <N>         ──▶ Writes the Implementation Plan comment on GitHub
         │                  and labels the issue Ready or Incomplete
         ▼
-  5. Review & Decisions ─▶ Resolve any [GAP-*] or ADR blockers (see PLAN-REVIEW-GUIDE.md),
+  4. Review & Decisions ─▶ Resolve any [GAP-*] or ADR blockers (see PLAN-REVIEW-GUIDE.md),
         │                  then re-run /plan <N> (or /sync <N>) until Ready
         ▼
-  6. /build <N>        ──▶ Creates feature/ branches, implements tasks in order,
+  5. /build <N>        ──▶ Creates feature/ branches, implements tasks in order,
      (or /build rework <N...>)  runs tests + business-rule-review, and opens Draft PR(s)
         │
         ▼
-  7. /review <N>       ──▶ Runs diff-scoped bugbot + security-review for #<N>
+  6. /review <N>       ──▶ Runs diff-scoped bugbot + security-review for #<N>
         │
         ▼
-  8. /test <N> [--full] ─▶ Runs yarn test <files> (or full yarn test with --full/full)
+  7. /test <N> [--full] ─▶ Runs yarn test <files> (or full yarn test with --full/full)
 ```
 
 *(Note: When you pass only an issue number like `6484`, all commands default to `sierradata/com.sierradata.frontend` unless you specify `owner/repo#<number>`.)*
@@ -49,7 +45,6 @@ You do not always have to start at Step 1. Pick your entry point based on where 
 | Starting Point | When to Use It | Example |
 | :--- | :--- | :--- |
 | **Start at `/sync`** | Plans were already generated and posted on GitHub (for example by `/scope` or daily automation), and you want to pull them into your **Bolt Enterprise** workspace/tracker for review. | `/sync` or `/sync 6585` |
-| **Start at `/spec`** | You have a raw plain-text idea or an underspecified GitHub issue that needs requirements sharpened (`spec-rules`), shared domain terms captured (`GLOSSARY.md`), and any hard trade-offs recorded (`docs/adr/`) before `/scope` or `/plan`. | `/spec 6595` or `/spec Add offline barcode scanning` |
 | **Start at `/scope`** | You have a broad, multi-part, or cross-repo GitHub issue that may hide prerequisites, unrelated features, or open blockers. | `/scope 6484` |
 | **Start at `/plan`** | The issue is already focused and well-sized (or you want to plan the past 7 days of open issues), and it needs an `Implementation Plan` comment and readiness check. | `/plan 6585` or `/plan` |
 | **Start at `/build`** | The issue already has an approved `Implementation Plan` labeled **`Ready`** (or use `/build rework <issues>` when addressing QA/review rework feedback). | `/build 6585` or `/build rework 6585` |
@@ -69,18 +64,7 @@ You do not always have to start at Step 1. Pick your entry point based on where 
   3. Evaluates each plan against `plan-rules` and `plan-review` and records the verdict (`Ready`, `Not Ready`, `Incomplete`, or `Stale`) in the **For Review** task (`internal_notes` + `ready` / `incomplete` tag).
   4. Prints a concise summary of every synced plan, its verdict, and any open blockers.
 
-### Step 2: `/spec <issue | text>` — Sharpen Specs & Build Domain Docs (`GLOSSARY.md` / `docs/adr/`)
-- **Input:**
-  - A GitHub issue reference (`/spec 6595`, `/spec #6595`, or `/spec sierradata/com.sierradata.backend#123` — fetches the issue `title`, `body`, and `comments` via GitHub MCP / `gh`; defaults to `sierradata/com.sierradata.frontend`).
-  - Or plain text (`/spec Add offline barcode scanning`).
-- **What it does:**
-  1. Looks up codebase facts and existing `GLOSSARY.md` / `GLOSSARY-MAP.md` / `docs/adr/` files across touched repositories (`sqlgen`, `com.sierradata.backend`, `com.sierradata.frontend`, `com.sierradata.mobile`; ignoring `nodeskeleton`) before asking questions.
-  2. Feeds the issue context or plain-text brief into **`/grill-with-docs`**, which runs **`grilling`** (round-by-round design-tree questions with `❓ Qn` and `➡️` recommendations, waiting for your answers between rounds) alongside **`domain-modeling`**.
-  3. Updates `GLOSSARY.md` inline as domain terms crystallize (lazily created, pure vocabulary, zero implementation details) and offers sparse ADRs in `docs/adr/` only when a decision is hard to reverse, surprising without context, and the result of a real trade-off.
-  4. Drives every branch of the tree to align with **`spec-rules`** (scope boundaries, contracts, NFRs, constraints, assumptions, risks, zero `TODO`/`TBD`/`WIP` placeholders) and outputs a **Settled Spec Summary** ready for `/scope` or `/plan`.
-- *(Supporting command: You can also invoke **`/grill-with-docs`** directly inside a repository when you want a `grilling` + `domain-modeling` session without GitHub issue intake.)*
-
-### Step 3: `/scope <issue>` — Size and Split Overscoped Issues
+### Step 2: `/scope <issue>` — Size and Split Overscoped Issues
 - **Input:** An individual GitHub issue number or reference (`/scope 6484` or `/scope sierradata/com.sierradata.frontend#6484`).
 - **What it does:**
   1. Reads the issue body, comments, `labels`, `assignees`, and existing sub-issues, and checks the real code across affected repositories (`sqlgen`, `com.sierradata.backend`, `com.sierradata.frontend`, `com.sierradata.mobile`; ignores `nodeskeleton`).
@@ -89,7 +73,7 @@ You do not always have to start at Step 1. Pick your entry point based on where 
   4. Confirms or creates the child issues in GitHub, copies the parent's `assignees` and area/product labels, links every child as a GitHub sub-issue, posts a summary comment on the parent issue, and runs `/plan` on each child (`Ready` or `Incomplete`).
 - **What to check next:** Read the summary comment on the parent issue to see the dependency order, which child issues are already `Ready`, and which ones have isolated blockers.
 
-### Step 4: `/plan <issue>` — Generate or Refresh the Implementation Plan
+### Step 3: `/plan <issue>` — Generate or Refresh the Implementation Plan
 - **Input:** A single issue (`/plan 6585`) or no arguments (`/plan`) to batch-plan open issues from the past 7 days that lack an up-to-date plan.
 - **What it produces:**
   - Audits the real codebases and applies `spec-rules`, `spec-review`, `plan-rules`, and `plan-review` in `Suggest` / `Draft` mode (never edits application code).
@@ -98,13 +82,13 @@ You do not always have to start at Step 1. Pick your entry point based on where 
   - Applies the **`Ready`** label on GitHub if all spec and plan checks pass, or **`Incomplete`** if open blockers or gaps remain.
 - **When to re-run it:** Whenever you answer `[GAP-*]` or ADR questions on the GitHub issue—or whenever the issue requirements change (`Stale`)—re-run `/plan <issue>` so the plan is regenerated from scratch and flipped to **`Ready`**.
 
-### Step 5: Review & Unlock `Ready`
+### Step 4: Review & Unlock `Ready`
 - Open the synced plan (or the GitHub `Implementation Plan` comment) and review it using the checklist in the **[Plan Review Guide](./PLAN-REVIEW-GUIDE.md)**.
 - If the plan is **`Incomplete`** or **`Ready with Proposed Defaults`**:
   1. Reply on the GitHub issue (or in Cursor chat) referencing each `[GAP-*]` or `Blocker #*` ID explicitly to answer, confirm, or override.
   2. Re-run **`/plan <issue>`** to regenerate the plan with your decisions and update the GitHub label to **`Ready`** (or run **`/sync <issue>`** if the updated plan is already on GitHub and just needs to be pulled and re-verified).
 
-### Step 6: `/build <issue>` or `/build rework <issues>` — Implement Plans & Rework Fixes
+### Step 5: `/build <issue>` or `/build rework <issues>` — Implement Plans & Rework Fixes
 - **Standard (`/build <issue>`):**
   - Requires the issue's `Implementation Plan` to have a **`Ready`** decision state (otherwise `/build` stops immediately and prints open `[GAP-*]` blockers).
   - Resolves target repositories and merge/wave order, creates `feature/<short-slug>` off `dev` (or a stacked parent PR branch), implements `[TASK-01..N]`, runs targeted tests/lint + **`business-rule-review`** (for backend/domain/SQL), and opens **Draft PR(s)**.
@@ -113,14 +97,14 @@ You do not always have to start at Step 1. Pick your entry point based on where 
   - Writes a per-issue plain-English summary of **Requested Fixes** and **Why Each Was Missed** (including explicitly **out-of-scope** items while still implementing them).
   - Creates `rework/<issue-number>-<short-slug>` per independent issue (or grouped `rework/<issue1>-<issue2>` / `rework/<primary-issue>-and-more` for overlapping changes) off `dev`, implements fixes + tests, passes **`business-rule-review`** strictly scoped to `origin/dev...HEAD` / `dev...HEAD`, and opens **Draft PR(s)** with the summary and fix details.
 
-### Step 7: `/review <issueNumber>` — Run `bugbot` & `security-review` for an Issue
+### Step 6: `/review <issueNumber>` — Run `bugbot` & `security-review` for an Issue
 - **Input:** An issue number or reference (`/review 6585`, `/review #6585`, or `review sierradata/com.sierradata.frontend#6585`).
 - **What it does:**
   1. Resolves touched workspace repositories (`~/projects/com.sierradata/*`) and the issue's active `feature/` or `rework/` branch/PR.
   2. Runs **`bugbot`** and **`security-review`** strictly scoped to `origin/dev...HEAD` / `dev...HEAD` (never the whole repository) and reports findings per repo.
 - *(Note: Because Cursor has a built-in `~/.cursor/skills-cursor/review/SKILL.md` that prompts for Bugbot vs. Security Review on bare `/review`, pass `<issueNumber>` to run both for the issue.)*
 
-### Step 8: `/test <issue> [--full]` — Run `yarn test` Without Modifying Code
+### Step 7: `/test <issue> [--full]` — Run `yarn test` Without Modifying Code
 - **`/test <issue>`** (`/test 6582` or `/test #6582`): Resolves the repositories touched by the issue, finds the test files created or modified for that issue (from PRs, commits, or `feature/*<issue>*` branches), and runs `yarn test <file1> <file2> ...` in qualifying repos. If no issue-specific test files exist in a repo, it skips that repo instead of falling back to the full suite.
 - **`/test <issue> --full`** (or `/test <issue> full`): Resolves the same touched repositories and runs the full `yarn test` suite in every qualifying repo.
 - Both modes ignore anything not initiated with `yarn test`, never modify code, and report pass/fail/skipped results per repo.
@@ -133,8 +117,6 @@ You do not always have to start at Step 1. Pick your entry point based on where 
 | :--- | :--- | :--- |
 | GitHub issues assigned to you already have `Implementation Plan` comments not in your tracker | `/sync` | Imports new plans into **Bolt Enterprise** and reports their `plan-rules` / `plan-review` verdicts. |
 | A specific GitHub issue's `Implementation Plan` comment was updated externally | `/sync <issue>` | Refreshes `docs/issue-<number>-plan.md` and re-evaluates its verdict without duplicating tasks. |
-| Raw idea or unclear GitHub issue needs requirements & terminology settled first | `/spec <issue \| text>` | Runs `/grill-with-docs` (`grilling` + `domain-modeling`) against `spec-rules` and updates `GLOSSARY.md` / `docs/adr/` inline. |
-| You want a direct `grilling` + `domain-modeling` session in a repo without issue lookup | `/grill-with-docs` | Runs round-by-round design-tree grilling and updates `GLOSSARY.md` / `docs/adr/` directly. |
 | Brand-new large or multi-repo issue, no plan yet | `/scope <issue>` | Checks if it needs splitting into prerequisite, parallel, and blocked sub-issues before planning. |
 | Focused, single-slice issue with no `Implementation Plan` comment | `/plan <issue>` | Audits the codebases, creates the `Implementation Plan`, and labels it `Ready` or `Incomplete`. |
 | Several open issues from the last 7 days have no plan yet | `/plan` | Batch-plans recent open issues missing an up-to-date `Implementation Plan`. |
