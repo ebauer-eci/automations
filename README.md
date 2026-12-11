@@ -6,7 +6,7 @@ SDLC skills and design-governance rules for **ECI Builders**, packaged as a Curs
 | :--- | :--- | :--- |
 | **`/sync`** | `/sync` or `/sync 6585` | Pull the latest `Implementation Plan` comments from open GitHub issues assigned to you (or refresh a specific issue), evaluate against `plan-rules` / `plan-review`, sync **For Review** tasks, and report verdicts. |
 | **`/scope`** | `/scope 6484` | Evaluate an individual GitHub issue; if overscoped, split into right-sized child sub-issues, isolate blockers, copy assignees/labels, link sub-issues, and generate child `Implementation Plan`s with `Ready`/`Incomplete` labels. |
-| **`/plan`** | `/plan 6585` or `/plan` | Author and publish a rule-compliant `Implementation Plan` comment for a specific issue (or the past 7 days of open issues), sync to **Bolt Enterprise**, and apply `Ready`/`Incomplete` labels. |
+| **`/plan`** | `/plan 6585`, `/plan`, or `/plan rework 6585` | Author and publish a rule-compliant `Implementation Plan` comment for a specific issue (or the past 7 days of open issues), sync to **Bolt Enterprise**, and apply `Ready`/`Incomplete` labels—or use `rework <issueNumber(s)>` to identify rework comments on an issue and open a new Draft PR with the rework implementation plan. |
 | **`/build`** | `/build 6585` or `/build rework 6483 6484` | Implement a `Ready` plan on `feature/` branches—or use `rework <issues>` to address QA/review feedback on `rework/` branches—run targeted tests/lint, pass `business-rule-review` (when touching backend/domain/SQL), and open Draft PR(s). |
 | **`/review`** | `/review 6585` | Run `bugbot` and `security-review` strictly scoped to `origin/dev...HEAD` / `dev...HEAD` for an issue across touched workspace repos. |
 | **`/test`** | `/test 6582` or `/test 6582 --full` | Run `yarn test` on test files created/modified for an issue (no full-suite fallback), or pass `--full` / `full` to run the full `yarn test` suite across touched repos. |
@@ -75,32 +75,34 @@ SDLC skills and design-governance rules for **ECI Builders**, packaged as a Curs
 
 ### 3. `/plan` — Author & Publish Implementation Plans
 
-**When to use:** Creating or refreshing a rule-compliant `Implementation Plan` for a single issue or catching up on open assignments from the past week.
+**When to use:** Creating or refreshing a rule-compliant `Implementation Plan` for a single issue, catching up on open assignments from the past week, or forming a rework implementation plan from issue feedback comments in a new Draft PR.
 
 **Examples:**
 - `/plan 6585`
 - `plan sierradata/com.sierradata.frontend#6585`
 - `/plan` *(weekly batch: plans open issues created or updated in the past 7 days missing an up-to-date `Implementation Plan` comment)*
+- `/plan rework 6585` *(identifies unaddressed rework feedback comments on `#6585` and opens a new Draft PR containing the rework implementation plan)*
 
 *(Defaults to `sierradata/com.sierradata.frontend` when only an issue number is provided.)*
 
 **Behavior:**
-1. **Scope Resolution:** Targets the specified issue or queries open issues from the last 7 days needing an up-to-date plan.
-2. **Governance & Reality Audit:** Applies `spec-rules`, `spec-review`, `plan-rules`, and `plan-review`; verifies actual schemas, backend OpenAPI/routes, and client caches/APIs across affected repos without inventing unverified endpoints.
-3. **Traceable Plan Structure (`Suggest`/`Draft` mode):**
+1. **Scope & Rework Feedback Resolution:** Targets the specified issue, queries open issues from the last 7 days, or—in `rework` mode—fetches all issue comments, prior plans, and linked PRs/commits to isolate unaddressed rework feedback comments (with source comment links, requested fixes, and why each was missed / out-of-scope callouts).
+2. **Governance & Reality Audit:** Applies `spec-rules`, `spec-review`, `plan-rules`, and `plan-review` (`Suggest`/`Draft` mode; never edits application code); verifies actual schemas, backend OpenAPI/routes, and client caches/APIs across affected repos without inventing unverified endpoints.
+3. **Traceable Plan Structure:**
    - Extracts `[REQ-xx]` requirements and maps them to `[TASK-xx]` tasks in a bi-directional traceability matrix (no self-reported percentage completeness).
-   - Documents cross-repo producer/consumer seams and merge/deployment order (`schema/DB → service API → mocks/client UI`).
+   - Documents cross-repo producer/consumer seams and merge/deployment order (`sqlgen` → `service API` → `mocks/client UI`).
    - Attaches deterministic acceptance criteria and automated test coverage (or an explicit waiver note) to every task.
    - Records a formal `plan-rules` decision state (`Ready`, `Not Ready`, `Incomplete`, or `Stale`).
-4. **Publication & Project Sync:** Posts the plan on the GitHub issue headed by `Implementation Plan` (e.g., `# Implementation Plan: <Issue Title>`), saves/updates `docs/issue-<number>-plan.md` in the **Bolt Enterprise** project store, and creates/updates the **For Review** task with the verdict in `internal_notes`.
+4. **Publication & Project Sync:**
+   - **Standard Mode:** Posts the plan on the GitHub issue headed by `Implementation Plan` (e.g., `# Implementation Plan: <Issue Title>`), saves/updates `docs/issue-<number>-plan.md` in **Bolt Enterprise**, and creates/updates the **For Review** task with the verdict in `internal_notes`.
+   - **Rework Mode:** Creates `rework/<issue-number>-<short-slug>` off `dev` (or grouped `rework/<issue1>-<issue2>`), commits `docs/rework-<issue-number>-plan.md`, pushes to `origin`, and opens a **new Draft PR** (`draft: true`) containing the full Rework Implementation Plan linked to the source issue and rework comments.
 5. **Readiness Labeling:**
    - Applies `Ready` on GitHub (removing `Incomplete`) + `ready` tag in **Bolt Enterprise** when both spec and plan checks pass as `Ready`.
    - Applies `Incomplete` on GitHub (removing `Ready`) + `incomplete` tag in **Bolt Enterprise** when open blockers or `FAIL` findings remain.
 
 **Outputs:**
-- GitHub comment beginning with `# Implementation Plan`
-- Synced `docs/issue-<number>-plan.md` + **For Review** task in **Bolt Enterprise**
-- `Ready` or `Incomplete` GitHub label and matching project tag
+- **Standard Mode:** GitHub comment beginning with `# Implementation Plan`, synced `docs/issue-<number>-plan.md` + **For Review** task in **Bolt Enterprise**, and `Ready`/`Incomplete` labels
+- **Rework Mode:** `rework/<issue-number>-<short-slug>` branch with committed `docs/rework-<issue-number>-plan.md`, a new **Draft PR** containing the Rework Implementation Plan, and updated `Ready`/`Incomplete` labels on the source issue
 
 ---
 

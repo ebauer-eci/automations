@@ -19,7 +19,8 @@ Every feature or bug fix moves through the same predictable sequence:
         │                  (or hands right-sized issues straight to /plan)
         ▼
   3. /plan <N>         ──▶ Writes the Implementation Plan comment on GitHub
-        │                  and labels the issue Ready or Incomplete
+     (or /plan rework <N>) and labels Ready/Incomplete (or opens a new Draft PR
+                           with a rework plan from issue comments)
         ▼
   4. Review & Decisions ─▶ Resolve any [GAP-*] or ADR blockers (see PLAN-REVIEW-GUIDE.md),
         │                  then re-run /plan <N> (or /sync <N>) until Ready
@@ -73,13 +74,12 @@ You do not always have to start at Step 1. Pick your entry point based on where 
   4. Confirms or creates the child issues in GitHub, copies the parent's `assignees` and area/product labels, links every child as a GitHub sub-issue, posts a summary comment on the parent issue, and runs `/plan` on each child (`Ready` or `Incomplete`).
 - **What to check next:** Read the summary comment on the parent issue to see the dependency order, which child issues are already `Ready`, and which ones have isolated blockers.
 
-### Step 3: `/plan <issue>` — Generate or Refresh the Implementation Plan
-- **Input:** A single issue (`/plan 6585`) or no arguments (`/plan`) to batch-plan open issues from the past 7 days that lack an up-to-date plan.
+### Step 3: `/plan <issue>` or `/plan rework <issues>` — Generate or Refresh the Implementation Plan
+- **Input:** A single issue (`/plan 6585`), no arguments (`/plan`) to batch-plan open issues from the past 7 days missing an up-to-date plan, or `/plan rework <issues>` (`/plan rework 6585`) to plan unaddressed QA/review rework comments on an issue.
 - **What it produces:**
   - Audits the real codebases and applies `spec-rules`, `spec-review`, `plan-rules`, and `plan-review` in `Suggest` / `Draft` mode (never edits application code).
-  - Posts a comment on the GitHub issue starting with `# Implementation Plan: ...`, containing the codebase baseline, `[GAP-*]` / `Blocker #*` items, `[REQ-*]` requirements, `[TASK-*]` tasks with acceptance criteria and tests, and cross-repo merge order.
-  - Syncs `docs/issue-<number>-plan.md` and a **For Review** task in **Bolt Enterprise**.
-  - Applies the **`Ready`** label on GitHub if all spec and plan checks pass, or **`Incomplete`** if open blockers or gaps remain.
+  - **Standard Mode:** Posts a comment on the GitHub issue starting with `# Implementation Plan: ...`, syncs `docs/issue-<number>-plan.md` and a **For Review** task in **Bolt Enterprise**, and applies **`Ready`** or **`Incomplete`** on GitHub.
+  - **Rework Mode (`/plan rework <issues>`):** Scans the issue's comments, prior plans, and linked PRs to isolate unaddressed rework feedback comments (with requested fixes and why each was missed / out-of-scope notes), commits `docs/rework-<issue-number>-plan.md` on a `rework/<issue-number>-<short-slug>` branch off `dev`, and opens a **new Draft PR** (`draft: true`) containing the full Rework Implementation Plan.
 - **When to re-run it:** Whenever you answer `[GAP-*]` or ADR questions on the GitHub issue—or whenever the issue requirements change (`Stale`)—re-run `/plan <issue>` so the plan is regenerated from scratch and flipped to **`Ready`**.
 
 ### Step 4: Review & Unlock `Ready`
@@ -124,7 +124,8 @@ You do not always have to start at Step 1. Pick your entry point based on where 
 | Plan is **`Ready with Proposed Defaults`** | Confirm or override `[GAP-*]` defaults → `/plan <issue>` *(if overridden)* | Locks in defaults before coding; if all defaults are confirmed, proceed to `/build`. |
 | Plan was modified after approval (**`Stale`**) or failed structural checks (**`Not Ready`**) | `/plan <issue>` | Regenerates and re-reviews the full plan against current requirements. |
 | Plan is labeled **`Ready`** and prerequisites/earlier Waves have landed | `/build <issue>` | Implements tasks on `feature/` branches, passes tests and `business-rule-review`, and opens Draft PR(s). |
-| Issue(s) have QA or review rework feedback comments | `/build rework <issues>` | Summarizes per-issue requested fixes & why each was missed (including out-of-scope items), fixes on `rework/<issue>` (or grouped `rework/<issue1>-<issue2>`), passes `business-rule-review`, and opens Draft PR(s). |
+| Issue(s) have QA or review rework feedback comments that need planning first | `/plan rework <issues>` | Identifies unaddressed rework comments, traces root causes, and opens a new Draft PR with the rework implementation plan. |
+| Issue(s) have QA or review rework feedback comments ready to implement | `/build rework <issues>` | Summarizes per-issue requested fixes & why each was missed (including out-of-scope items), fixes on `rework/<issue>` (or grouped `rework/<issue1>-<issue2>`), passes `business-rule-review`, and opens Draft PR(s). |
 | You want to run `bugbot` and `security-review` for an issue | `/review <issueNumber>` | Runs diff-scoped `bugbot` and `security-review` (`origin/dev...HEAD` / `dev...HEAD`) across touched repos. |
 | Issue has active `feature/` branches/PRs and you want to run only its changed test files | `/test <issue>` | Runs `yarn test <files>` on issue test files only (skips repos with no test changes or no `yarn test`). |
 | Issue has active `feature/` branches/PRs and you want full-suite regression coverage | `/test <issue> --full` | Runs the full `yarn test` suite in every qualifying repo touched by the issue (`full` or `--full`). |
