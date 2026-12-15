@@ -9,9 +9,9 @@ SDLC skills and design-governance rules for **ECI Builders**, packaged as a Curs
 | **`/spec-revision`** | `/spec-revision 6595 <correction>` | Revise an existing spec and its decisions file; decide whether `/grill-with-docs` must re-run (stopping with Round 1's `❓ Qn` + `➡️` frontier if running as a background worker), re-verify `spec-rules` and `spec-review`, and sync any published secret gists and `1.) Design` issue body. |
 | **`/scope`** | `/scope 6484` | Evaluate an individual GitHub issue; if overscoped, split into right-sized child sub-issues, isolate blockers, copy assignees/labels, link sub-issues, and generate child `Implementation Plan`s with `Ready`/`Incomplete` labels. |
 | **`/plan`** | `/plan 6585` or `/plan` | Author and publish a rule-compliant `Implementation Plan` as a secret GitHub Gist linked in a concise GitHub issue comment and the issue's `1.) Design` checklist (updating any existing plan gist/comment), sync to **Bolt Enterprise**, and apply `Ready`/`Incomplete` labels. |
-| **`/build`** | `/build 6585` or `/build rework 6483 6484` | Implement a `Ready` plan on `feature/` branches—or use `rework <issues>` to address QA/review feedback on `rework/` branches—run targeted tests/lint, pass `business-rule-review` (when touching backend/domain/SQL), and open Draft PR(s). |
+| **`/build`** | `/build 6585` or `/build rework 6483 6484` | Implement a `Ready` plan on `feature/` branches—or use `rework <issues>` to address QA/review feedback on `rework/` branches—run file-scoped tests/lint, pass `business-rule-review` (when touching backend/domain/SQL), and open Draft PR(s). |
 | **`/review`** | `/review 6585` | Run `bugbot` and `security-review` strictly scoped to `origin/dev...HEAD` / `dev...HEAD` for an issue across touched workspace repos. |
-| **`/test`** | `/test 6582` or `/test 6582 --full` | Run `yarn test` on test files created/modified for an issue (no full-suite fallback), or pass `--full` / `full` to run the full `yarn test` suite across touched repos. |
+| **`/test`** | `/test 6582` or `/test 6582 --full` | Run file-scoped unit tests (`test:unit` on frontend, `unit-test` on backend, `test` on mobile) or related tests (`vitest related` / `jest --findRelatedTests`) for an issue with no full-suite fallback, or pass `--full` / `full` for full suites (`yarn test`, `integration.tests.sh`, Playwright). |
 | **`/grill-with-docs`** | `/grill-with-docs` | *(Supporting)* Run a round-by-round `grilling` + `domain-modeling` interview directly in a repo to settle design decisions and maintain `GLOSSARY.md` and `docs/adr/` inline. |
 | **`/to-spec`** | `/to-spec` or `/to-spec sierradata/com.sierradata.frontend#6595` | *(Supporting)* Synthesize settled conversation context into a spec and companion decisions record (confirming test seams first, no fresh interview) and, when targeting a GitHub issue, archive the original request, full spec, and decisions file to secret GitHub Gists and update the issue body with the `1.) Design` checklist (`[Specification](...) / [Decisions](...)`) and non-implementation spec sections (or output in chat). |
 | **`/spec-review`** | `/spec-review` | *(Supporting)* Audit a specification for Definition of Ready compliance, placeholders, NFR/security boundaries, and architecture/contract consistency. |
@@ -157,8 +157,8 @@ SDLC skills and design-governance rules for **ECI Builders**, packaged as a Curs
 3. **Ordered Implementation & Repo Rules:** Executes `[TASK-01..N]` or rework fixes in dependency order while enforcing repository rules:
    - **`com.sierradata.backend`:** Follows `.cursor/rules/` and `.cursor/skills/v2-endpoint/SKILL.md` (domain invariants/transitions in `domain2`/`domain`, thin `Pg*Repository` with `SystemStatusMapper` & `PgAuditedWriter`, no domain fallback heuristics in `Pg*Queries` SQL, `z.strictObject` DTOs + `*ResponseMapper`s, never citing `SQL-Generator` paths).
    - **`com.sierradata.frontend` / `com.sierradata.mobile`:** Follows repo `.cursor/rules/` and keeps authoritative business rules on the backend.
-4. **Targeted Verification:** Adds/updates tests, runs repo checks (e.g., `yarn check-v2-strict`, `yarn lint-v2`, `yarn unit-test` on backend; `yarn lint`, `yarn test:unit` / `yarn test` on frontend/mobile), and fixes all failures before review.
-5. **Mandatory Pre-PR Review Gate:** When touching backend, domain, application, repository, or SQL code, runs **`business-rule-review`** strictly scoped to the branch diff (`origin/dev...HEAD` / `dev...HEAD`, or `<base>...HEAD`), resolving all findings and re-verifying checks after fixes.
+4. **File-Scoped Verification:** Adds/updates tests, runs file-scoped checks once per repo (never bare `yarn test` on frontend/backend or full-repo `eslint .`: `yarn check-v2-strict`, `yarn lint-v2`, `yarn unit-test <files>` / `npx jest --findRelatedTests <changed-files>` on backend; `npx eslint <changed-files>` and `yarn test:unit <files>` / `npx vitest related --run <changed-files>` on frontend; `npx eslint <changed-files>` and `yarn test <files>` / `npx jest --findRelatedTests <changed-files>` on mobile), and fixes all failures before review.
+5. **Mandatory Pre-PR Review Gate:** When touching backend, domain, application, repository, or SQL code, runs **`business-rule-review`** strictly scoped to the branch diff (`origin/dev...HEAD` / `dev...HEAD`, or `<base>...HEAD`), resolving all findings and re-running only tests/checks covering files modified by review fixes.
 6. **Commit, Push & Draft PR:** Commits and pushes the branch, opens **Draft PR(s)** (`draft: true`) targeting the resolved base branch (`stack_on` when stacked), links the issue(s) (`Part of ...` or `Fixes ...`), includes the rework summary in rework mode, and outputs a handoff report with PR URLs, commit SHAs, test/lint results, `business-rule-review` outcome, and any manual follow-ups.
 
 **Outputs:**
@@ -189,29 +189,31 @@ SDLC skills and design-governance rules for **ECI Builders**, packaged as a Curs
 
 ---
 
-### 7. `/test` — Run `yarn test` Across Issue Repositories
+### 7. `/test` — Run Scoped Unit Tests (or Full Suites) Across Issue Repositories
 
-**When to use:** Running issue-scoped test files created or modified for a specific issue, or running the full `yarn test` suite across touched repos with `full`.
+**When to use:** Running issue-scoped or related unit tests for a specific issue, or running full test suites across touched repos with `full`.
 
 **Examples:**
-- `/test 6582` *(issue-scoped test files only; no full-suite fallback)*
+- `/test 6582` *(issue-scoped / related unit tests only; no full-suite fallback)*
 - `/test #6582`
-- `/test 6582 --full` *(or `/test 6582 full` — full `yarn test` suite in each qualifying touched repo)*
+- `/test 6582 --full` *(or `/test 6582 full` — full test suites across qualifying touched repos)*
 - `test sierradata/com.sierradata.frontend#6582`
 
 *(Defaults to `sierradata/com.sierradata.frontend` when only an issue number is provided.)*
 
 **Behavior:**
-1. **Resolve Touched Repositories:** Identifies every repository associated with the issue from its GitHub body/`Implementation Plan` (or `docs/issue-<N>-plan.md`), linked PRs/branches, or workspace repos with matching `feature/*<N>*` branches (ignoring `nodeskeleton`).
-2. **Filter to `yarn test` Only:** Checks each touched repository's `package.json` for a `test` script runnable via `yarn test` (ignoring anything not initiated with `yarn test`).
+1. **Resolve Touched Repositories:** Identifies every repository associated with the issue from its GitHub body/`Implementation Plan` (or `docs/issue-<N>-plan.md`), linked PRs/branches, or workspace repos with matching `feature/*<N>*` / `rework/*<N>*` branches (ignoring `nodeskeleton`).
+2. **Select Runner by Mode:**
+   - **Default (no `full` flag):** Prefers each repo's fast unit-test script (`yarn test:unit` on frontend, `yarn unit-test` on backend, `yarn test` on mobile), avoiding `yarn test` when it chains E2E or `integration.tests.sh`.
+   - **With `--full` / `full`:** Runs full suites (`yarn test`, `integration.tests.sh`, Playwright) across qualifying touched repos.
 3. **Select Scope (Default vs. `full`):**
-   - **Default (no `full` flag):** Resolves only the test files created or modified for `#<N>` from its PRs, commits, or `feature/*<N>*` diff and runs `yarn test <file1> <file2> ...`. If no issue-specific test files exist in a qualifying repo, skips it rather than falling back to the full suite.
-   - **With `--full` / `full`:** Runs the full `yarn test` suite in every qualifying touched repo.
+   - **Default:** Runs the resolved unit script against issue-created/modified test files (`<file1> <file2> ...`), or uses `npx vitest related --run <changed-src-files>` / `npx jest --findRelatedTests <changed-src-files>` when only source files changed. Skips the repo rather than falling back to the full suite if no issue or related tests apply.
+   - **With `--full` / `full`:** Runs the full suite with no file filter.
 4. **Run & Report (Read-Only):** Executes without modifying code and reports pass/fail/skipped results per repo.
 
 **Outputs:**
-- Per-repository `yarn test` pass/fail summary (with branch, command run, and any failure details)
-- List of touched repositories skipped (no `yarn test` script or, in default mode, no issue-specific test files)
+- Per-repository test pass/fail summary (with branch, exact command run, and any failure details)
+- List of touched repositories skipped (no qualifying test script or, in default mode, no issue-specific or related test files)
 
 ---
 

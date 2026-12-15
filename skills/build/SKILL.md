@@ -1,6 +1,6 @@
 ---
 name: build
-description: Build a Ready implementation plan (/build <issueNumber>) on feature/ branches or address rework feedback (/build rework <issueNumber(s)>) on rework/ branches, enforcing repo architecture rules, running targeted tests and lint, passing the mandatory pre-PR business-rule-review gate (when touching backend/domain/SQL), and opening Draft PR(s).
+description: Build a Ready implementation plan (/build <issueNumber>) on feature/ branches or address rework feedback (/build rework <issueNumber(s)>) on rework/ branches, enforcing repo architecture rules, running file-scoped tests and lint, passing the mandatory pre-PR business-rule-review gate (when touching backend/domain/SQL), and opening Draft PR(s).
 ---
 
 # Build
@@ -40,12 +40,16 @@ description: Build a Ready implementation plan (/build <issueNumber>) on feature
 1. **Execute in Dependency Order:**
    - **Standard Build Mode:** Implement `[TASK-01..N]` sequentially or in strict dependency order, verifying each task's acceptance criteria and producer/consumer contracts against the real codebases.
    - **Rework Mode:** Address every requested fix (including clearly noted out-of-scope items) in backend/shared contracts before client UI, verifying each fix against the real codebase and original `[REQ-*]` / `[TASK-*]` behavior so no existing functionality regresses.
+   - **No Per-Task Full Suites:** Do **not** re-run full test suites or full-repo lint after each individual task in this step; run file-scoped checks once per repository in Step 3 below (leaving full regression and E2E suites to CI unless explicitly requested).
 2. **Enforce Repository Rules:**
    - In **`com.sierradata.backend`**: follow `.cursor/rules/` and `.cursor/skills/v2-endpoint/SKILL.md` — keep all domain allowlists, invariants, validation rules, default status initialization, and state transitions in `domain2`/`domain` (never in `application2`/`application` use cases); keep `Pg*Repository` classes thin (scoped SQL + 1:1 reconstitution, `SystemStatusMapper`, `PgAuditedWriter`); never encode domain fallback heuristics in `Pg*Queries` SQL projections; use `z.strictObject` DTOs and co-located `*ResponseMapper`s; never cite `SQL-Generator` paths in code, comments, tests, or docs.
    - In **`com.sierradata.frontend` / `com.sierradata.mobile`**: adhere to each repo's `.cursor/rules/`, keep authoritative business rules on the backend, and match verified API contracts.
-3. **Add/Update Tests & Run Targeted Checks:**
+3. **Add/Update Tests & Run File-Scoped Checks:**
    - Add or update automated tests covering new behavior, rework fixes, and edge cases.
-   - Run repo-appropriate checks for all touched files before moving to review gates (for example, in backend: `yarn check-v2-strict`, `yarn lint-v2`, and targeted `yarn unit-test` / integration tests; in frontend/mobile: `yarn lint` and `yarn test:unit` / `yarn test`).
+   - Run **file-scoped** unit tests and changed-file linting once per touched repository before moving to review gates (never run bare `yarn test` on frontend/backend, full E2E suites, or full-repo `eslint .` during `/build` unless explicitly requested):
+     - **`com.sierradata.backend`:** `yarn check-v2-strict`, `yarn lint-v2` (or `npx eslint <changed-files>`), and file-scoped `yarn unit-test <files>` / `npx jest --findRelatedTests <changed-files>` (plus `yarn integration-test <specific-test-files>` only when DB/route integration behavior changed — never bare `yarn test` / `integration.tests.sh`).
+     - **`com.sierradata.frontend`:** `npx eslint <changed-files>` (instead of full-repo `eslint .`) and `yarn test:unit <files>` / `npx vitest related --run <changed-files>` (never bare `yarn test`, which triggers full `vitest run` + Playwright E2E).
+     - **`com.sierradata.mobile`:** `npx eslint <changed-files>` (instead of full-repo `eslint .`) and `yarn test <files>` / `npx jest --findRelatedTests <changed-files>`.
    - Fix every test, typecheck, and lint failure before proceeding.
 
 ## 3. Standard Pre-PR Review Gate (Mandatory)
@@ -53,7 +57,7 @@ description: Build a Ready implementation plan (/build <issueNumber>) on feature
 
 ### Execution Procedure:
 1. **`business-rule-review` Review:** Whenever touching backend, domain, application, repository, or SQL code (for example, `com.sierradata.backend`, or client code introducing domain logic), run **`business-rule-review`** strictly scoped to the branch diff (`origin/dev...HEAD` / `dev...HEAD`, or `<base>...HEAD` if branched from another integration branch — never the whole repository) and resolve all findings until **0 misplaced business rules** remain.
-2. **Re-Verify After Fixes:** Re-run affected tests, architecture guards, and lint checks after any review-gate fixes so the final commit is green.
+2. **Re-Verify After Fixes:** Re-run **only** the tests covering files modified by review-gate fixes, alongside `npx eslint <fixed-files>` (or `yarn lint-v2`) and `yarn check-v2-strict` when backend files changed, so the final commit is green without re-running unrelated suites.
 
 ## 4. Draft PR & Handoff
 **Objective:** Publish clean, traceable Draft PR(s) and deliver a complete execution summary.
