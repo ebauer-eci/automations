@@ -37,6 +37,7 @@
 2. **Run Round-by-Round Grilling (`grilling`):**
    - Seed the **design tree** with the fetched GitHub issue context (title, body, comments) or plain-text brief and your verified codebase facts.
    - Ask only the current **frontier** of unsettled decisions in each round using `grilling`'s exact `❓ **Qn** - **<title>**: ...` and `➡️ <recommended answer>` format (worded so `"yes"` accepts your recommendation), then **wait for the user's answers** before advancing.
+   - **Guardrail:** Do not write a spec file or emit `[GAP-*]` placeholders before completing `/grill-with-docs`. If running as a background worker without direct user chat, stop after Step 2 and return Round 1's `❓ Qn` + `➡️` frontier to the coordinator/user.
 3. **Model & Document Inline (`domain-modeling`):**
    - Challenge terms that conflict with `GLOSSARY.md`, sharpen overloaded or vague terms, and cross-reference terminology against real code.
    - Stress-test domain boundaries with concrete edge-case scenarios.
