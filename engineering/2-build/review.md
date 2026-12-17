@@ -1,6 +1,8 @@
 # Review
 ---
 
+> **Model Preference:** Run with **Gemini 4 Hydrogen Medium** (`gemini-4-hydrogen-medium`) when available (falling back to the active harness default if unavailable); pass `model: "gemini-4-hydrogen-medium"` when launching `bugbot` and `security-review` subagents.
+
 ## 1. Trigger & Issue / Branch Resolution
 **Objective:** Resolve the target GitHub issue, its touched workspace repositories, and its active branch(es) / PR(s) before running `bugbot` and `security-review`.
 
@@ -9,7 +11,7 @@
    - Activate when asked to review an issue's code changes (for example, `/review <issueNumber>`, `/review #<issueNumber>`, `review <issueNumber>`, or `review <owner>/<repo>#<issueNumber>`; defaulting to `sierradata/com.sierradata.frontend` when only an issue number is provided).
    - *(Note on built-in `/review` collision: Cursor ships a built-in `~/.cursor/skills-cursor/review/SKILL.md` that prompts for Bugbot vs. Security Review when invoked as bare `/review`. Pass `<issueNumber>`—or invoke in natural language like `review 6585`—to run both `bugbot` and `security-review` for the issue.)*
 2. **Resolve Touched Repositories & Branches / PRs:**
-   - Inspect the GitHub issue body, comments (`Implementation Plan`), and linked PRs, plus local workspace repositories under `~/projects/com.sierradata/*` (ignoring `nodeskeleton` and non-git directories).
+   - Inspect the GitHub issue body, comments (`Implementation Plan` and any linked plan gist), and linked PRs, plus local workspace repositories under `~/projects/com.sierradata/*` (ignoring `nodeskeleton` and non-git directories).
    - Identify every touched repository and its active branch for `#<N>` (for example, `feature/*<N>*`, `rework/<N>*`, or the linked PR's `head.ref`).
    - Confirm the target branch is checked out (or fetch and inspect `origin/dev...HEAD` / `dev...HEAD` against the repo's integration branch) without modifying unrelated working trees.
 
@@ -18,10 +20,10 @@
 
 ### Execution Procedure:
 1. **`bugbot` Review (Diff-Scoped):**
-   - Run **`bugbot`** strictly against the issue branch diff (`origin/dev...HEAD` / `dev...HEAD` — or `<base>...HEAD` if branched from another integration branch) in each touched repository. Never review the whole repository.
+   - Run **`bugbot`** (launching the subagent with `model: "gemini-4-hydrogen-medium"` when available) strictly against the issue branch diff (`origin/dev...HEAD` / `dev...HEAD` — or `<base>...HEAD` if branched from another integration branch) in each touched repository. Never review the whole repository.
    - Surface any bugs, edge cases, or logic defects found in the diff.
 2. **`security-review` Review (Diff-Scoped):**
-   - Run **`security-review`** strictly against the issue branch diff (`origin/dev...HEAD` / `dev...HEAD` — or `<base>...HEAD` if branched from another integration branch) in each touched repository. Never review the whole repository.
+   - Run **`security-review`** (launching the subagent with `model: "gemini-4-hydrogen-medium"` when available) strictly against the issue branch diff (`origin/dev...HEAD` / `dev...HEAD` — or `<base>...HEAD` if branched from another integration branch) in each touched repository. Never review the whole repository.
    - Surface any security, authorization, input-validation, or scope-isolation findings in the diff.
 
 ## 3. Handoff Report

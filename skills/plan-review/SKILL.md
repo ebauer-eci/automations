@@ -1,10 +1,13 @@
 ---
 name: plan-review
 description: Audit implementation plans using bi-directional Spec-to-Plan traceability matrices, cross-repo seam and sequencing checks, and deterministic acceptance criteria inspection. Use when reviewing, auditing, or validating an implementation plan or task breakdown before coding.
+model: gemini-4-hydrogen-medium
 ---
 
 # Plan Skills
 ---
+
+> **Model Preference:** Run with **Gemini 4 Hydrogen Medium** (`gemini-4-hydrogen-medium`) when available (falling back to the active harness default if unavailable).
 
 ## 1: Bi-Directional Traceability Analysis
 **Objective:** Establish true mechanical coverage between specification requirements and proposed tasks.

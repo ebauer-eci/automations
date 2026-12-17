@@ -1,6 +1,8 @@
 # Plan Skills
 ---
 
+> **Model Preference:** Run with **Gemini 4 Hydrogen Medium** (`gemini-4-hydrogen-medium`) when available (falling back to the active harness default if unavailable).
+
 ## 1: Bi-Directional Traceability Analysis
 **Objective:** Establish true mechanical coverage between specification requirements and proposed tasks.
 

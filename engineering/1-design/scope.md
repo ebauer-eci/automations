@@ -1,17 +1,19 @@
 # Scope
 ---
 
+> **Model Preference:** Run with **Gemini 4 Hydrogen Medium** (`gemini-4-hydrogen-medium`) when available (falling back to the active harness default if unavailable).
+
 ## 1. Issue Intake, Invocation & Sizing Assessment
 **Objective:** Resolve the targeted GitHub issue, capture its metadata and technical reality, and determine whether it is already right-sized or overscoped.
 
 ### Execution Procedure:
 1. **Trigger & Invocation:** Activate when invoked with an individual issue reference such as `/scope <issueNumber>`, `scope <issueNumber>`, or `scope <owner/repo#issueNumber>` (for example, `/scope 6484`; default repo: `sierradata/com.sierradata.frontend` when only an issue number is provided).
 2. **Read Issue Metadata & Context:**
-   - Fetch the issue title, body, all comments (including any existing `Implementation Plan`, spec audit, or stakeholder clarifications), `labels`, `assignees`, and any already-linked sub-issues.
+   - Fetch the issue title, body, all comments (including any existing `Implementation Plan`, spec audit, or stakeholder clarifications), `labels`, `assignees`, and any already-linked sub-issues. If the issue body's `1.) Design` checklist links `[Specification](<spec-gist-url>)`, `[Decisions](<decisions-gist-url>)`, or `[Request](<request-gist-url>)` secret GitHub Gists, fetch those gists (`gh gist view <gistId-or-url> --raw`) so full `Implementation Decisions`, `Testing Decisions`, settled `/grill` decisions, and original request details are included.
    - Record the issue's exact `assignees` list and area/product labels (for example, `SDS - Mobile App 2.0`) so they can be preserved or propagated to child issues.
 3. **Verify Reality Across Repositories:** Audit affected repositories (`sqlgen`, `com.sierradata.backend`, `com.sierradata.frontend`, `com.sierradata.mobile`, ignoring `nodeskeleton`) to verify existing schemas, endpoints, UI flows, and shared-file seams before deciding slice boundaries.
 4. **Sizing Assessment (Right-Sized vs. Overscoped):**
-   - **Already Right-Sized:** If the issue already represents a single cohesive, independently deliverable unit of work—with no distinct shared foundation to extract, no independent parallel vertical slices, and no separable blocked requirements holding back unblocked scope—**do not split** unnecessarily. State why the issue is right-sized and proceed directly via the `plan` workflow for that issue (generate/update its `Implementation Plan` comment, sync to the **Bolt Enterprise** project if applicable, and apply `Ready` or `Incomplete`), keeping existing `assignees` and area/product labels intact.
+   - **Already Right-Sized:** If the issue already represents a single cohesive, independently deliverable unit of work—with no distinct shared foundation to extract, no independent parallel vertical slices, and no separable blocked requirements holding back unblocked scope—**do not split** unnecessarily. State why the issue is right-sized and proceed directly via the `plan` workflow for that issue (publish/update its secret GitHub Gist and concise `Implementation Plan` comment linking that gist, sync to the **Bolt Enterprise** project if applicable, and apply `Ready` or `Incomplete`), keeping existing `assignees` and area/product labels intact.
    - **Overscoped:** If the issue bundles multiple independent vertical slices, mixes shared cross-repo plumbing with downstream feature work, or contains un-specced/blocked requirements alongside actionable scope, continue to Sections 2–4 to decompose it into child sub-issues.
 
 ## 2. Scope Decomposition & Blocker Isolation
@@ -50,7 +52,7 @@
 1. **Author Child Implementation Plans:** For each newly created child issue, run the `plan` skill workflow guided by `spec-rules`, `spec-review`, `plan-rules`, and `plan-review`:
    - Audit affected repositories so every task references verified schemas, routes, DTOs, and UI modules.
    - Include `[REQ-xx]` → `[TASK-xx]` bi-directional traceability, cross-repo producer/consumer seams and merge/deployment order (schema/DB → service API → client UI), deterministic acceptance criteria and automated test coverage per task, and a formal `spec-rules` + `plan-rules` decision state (`Ready`, `Not Ready`, `Incomplete`, or `Stale`) in `Suggest`/`Draft` mode.
-2. **Publish Child Plan Comments:** Post each child's plan as a comment on its GitHub issue with the first Markdown heading starting with `Implementation Plan` (for example, `# Implementation Plan: <Child Title> (#<childNumber>)`).
+2. **Publish Child Plans via Secret Gist:** Publish each child's full plan as a **secret GitHub Gist** (never `--public`), post (or update) a concise comment on its GitHub issue—whose first Markdown heading starts with `Implementation Plan` (for example, `# Implementation Plan: <Child Title> (#<childNumber>)`)—linking the secret gist and summarizing the decision state, target repositories, and any open blockers (never pasting the full plan body inline), and update the child issue description's `1.) Design` checklist to `- [x] [Implementation Plan](<plan-gist-url>)`.
 3. **Apply Readiness Labels (`Ready` vs `Incomplete`):**
    - **`Ready`:** When the child's spec and plan meet Definition of Ready and pass both `spec-rules`/`spec-review` and `plan-rules`/`plan-review` with a `Ready` decision state, apply the `Ready` label to the child issue (removing `Incomplete` if present).
    - **`Incomplete`:** When the child has open spec blockers, missing ADRs/contracts, or unresolved plan gaps (`Incomplete` / `Not Ready` / `FAIL`), apply the `Incomplete` label to the child issue (removing `Ready` if present) and list the exact blockers preventing `Ready` status.
