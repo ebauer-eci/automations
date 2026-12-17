@@ -41,10 +41,13 @@
    - In **`com.sierradata.frontend` / `com.sierradata.mobile`**: adhere to each repo's `.cursor/rules/`, keep authoritative business rules on the backend, and match verified API contracts.
 3. **Add/Update Tests & Run File-Scoped Checks:**
    - Add or update automated tests covering new behavior, rework fixes, and edge cases.
-   - Run **file-scoped** unit tests and changed-file linting once per touched repository before moving to review gates (never run bare `yarn test` on frontend/backend, full E2E suites, or full-repo `eslint .` during `/build` unless explicitly requested):
-     - **`com.sierradata.backend`:** `yarn check-v2-strict`, `yarn lint-v2` (or `npx eslint <changed-files>`), and file-scoped `yarn unit-test <files>` / `npx jest --findRelatedTests <changed-files>` (plus `yarn integration-test <specific-test-files>` only when DB/route integration behavior changed — never bare `yarn test` / `integration.tests.sh`).
-     - **`com.sierradata.frontend`:** `npx eslint <changed-files>` (instead of full-repo `eslint .`) and `yarn test:unit <files>` / `npx vitest related --run <changed-files>` (never bare `yarn test`, which triggers full `vitest run` + Playwright E2E).
-     - **`com.sierradata.mobile`:** `npx eslint <changed-files>` (instead of full-repo `eslint .`) and `yarn test <files>` / `npx jest --findRelatedTests <changed-files>`.
+   - Run **file-scoped** unit tests and changed-file linting once per touched repository before moving to review gates (never run bare `yarn test` on frontend/backend, full E2E suites, or full-repo `eslint .` during `/build` unless explicitly requested).
+   - **Changed-File Filtering & Scoped Selection:** Pass **explicit test files first** when tests were created or modified. Before passing source files to `--findRelatedTests` / `vitest related`, filter `<changed-files>` to exclude non-code files (docs, JSON/YAML config, lockfiles, assets) and wide `index.js` barrel re-exports; allow `--passWithNoTests` only on ad-hoc related-test runs (never when explicit test files are expected to run).
+   - **Non-Interactive, Fail-Fast & Force-Exit Commands (Bounded Timeouts — `timeout 90s` unit / `timeout 180s` targeted integration):**
+     - **`com.sierradata.backend`:** `yarn check-v2-strict`, `yarn lint-v2` (or `npx eslint <changed-files>`), and file-scoped `timeout 90s yarn unit-test -- --watchAll=false --bail=1 --forceExit <test-files>` or `timeout 90s yarn unit-test -- --watchAll=false --bail=1 --forceExit --findRelatedTests <changed-src-files>` (**never** bare `npx jest --findRelatedTests`). Run `timeout 180s yarn integration-test -- --bail=1 --forceExit <specific-test-files>` only when DB/route integration behavior changed — never bare `yarn test` / `integration.tests.sh`.
+     - **`com.sierradata.frontend`:** `npx eslint <changed-files>` (instead of full-repo `eslint .`) and `timeout 90s yarn test:unit --bail=1 <test-files>` or `timeout 90s npx vitest related --run --bail=1 <changed-src-files>` (never bare `yarn test`, which triggers full `vitest run` + Playwright E2E).
+     - **`com.sierradata.mobile`:** `npx eslint <changed-files>` (instead of full-repo `eslint .`) and `timeout 90s yarn test --watchAll=false --bail=1 --forceExit <test-files>` or `timeout 90s npx jest --watchAll=false --bail=1 --forceExit --findRelatedTests <changed-src-files>`.
+   - **Hang Triage & Retry Cap:** If any test command times out or hangs, isolate the offending file with `timeout 30s yarn unit-test -- --runInBand --detectOpenHandles <file>` (on `com.sierradata.backend`) or `timeout 30s npx jest --runInBand --detectOpenHandles <file>` (on Jest repos), fix any leaked timers, intervals, or unclosed DB/HTTP clients, and enforce a **2-attempt retry cap** before escalating rather than looping indefinitely.
    - Fix every test, typecheck, and lint failure before proceeding.
 
 ## 3. Standard Pre-PR Review Gate (Mandatory)
@@ -58,7 +61,8 @@
 **Objective:** Publish clean, traceable Draft PR(s) and deliver a complete execution summary.
 
 ### Execution Procedure:
-1. **Commit & Push:** Commit all verified changes on the `feature/...` or `rework/...` branch with clear commit messages and push to `origin` (`git push -u origin <branch>`).
+1. **Commit & Push:** Commit all verified changes on the `feature/...` or `rework/...` branch with clear commit messages and push to `origin` (`timeout 180s git push -u origin <branch>`).
+   - **`com.sierradata.frontend` Pre-Push Hook:** `com.sierradata.frontend` runs `.husky/pre-push` (full `vitest run`) automatically on `git push`. Always run `git push` with a bounded shell timeout (e.g., `timeout 180s git push -u origin <branch>`) and enforce a **2-attempt retry cap** if the pre-push hook hangs or fails before escalating.
 2. **Open Draft PR(s):**
    - Create each PR as a **Draft PR** (`draft: true`) by default targeting `dev` (or the resolved base/parent PR branch, setting `stack_on` when stacked).
    - Link every covered source issue in the PR description per repository conventions (for example, `Part of sierradata/com.sierradata.frontend#<N>` or `Fixes sierradata/<repo>#<N>`).
