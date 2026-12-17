@@ -1,6 +1,8 @@
 # Spec Revision
 ---
 
+> **Model Preference:** Run with **Gemini 4 Hydrogen Medium** (`gemini-4-hydrogen-medium`) when available (falling back to the active harness default if unavailable).
+
 ## 1. Revision Intake & Baseline Loading
 **Objective:** Load the existing specification, its companion decisions file, and verified codebase context before deciding how the requested correction must be processed.
 

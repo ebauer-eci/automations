@@ -1,10 +1,13 @@
 ---
 name: spec-review
 description: Audit software specifications for Definition of Ready compliance by scanning for placeholders and ambiguous language, verifying non-functional requirements and security boundaries, and checking architecture and contract consistency. Use when reviewing or validating a spec before planning begins.
+model: gemini-4-hydrogen-medium
 ---
 
 # Spec Skills
 ---
+
+> **Model Preference:** Run with **Gemini 4 Hydrogen Medium** (`gemini-4-hydrogen-medium`) when available (falling back to the active harness default if unavailable).
 
 ## 1: Ambiguity and Placeholder Scanning
 **Objective:** Ensure the specification meets Definition of Ready standards before plan generation begins.

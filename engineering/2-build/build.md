@@ -1,6 +1,8 @@
 # Build
 ---
 
+> **Model Preference:** Run with **Gemini 4 Hydrogen Medium** (`gemini-4-hydrogen-medium`) when available (falling back to the active harness default if unavailable); pass `model: "gemini-4-hydrogen-medium"` when launching implementation, verification, or review subagents.
+
 ## 1. Trigger & Mode Resolution
 **Objective:** Determine whether this is a standard plan build (`/build <issueNumber>`) or a rework build (`/build rework <issueNumber(s)>`), verify context, and isolate work on clean branches before writing code.
 
@@ -51,7 +53,7 @@
 **Objective:** Pass the clean-architecture review gate against the branch diff before opening a Draft PR.
 
 ### Execution Procedure:
-1. **`business-rule-review` Review:** Whenever touching backend, domain, application, repository, or SQL code (for example, `com.sierradata.backend`, or client code introducing domain logic), run **`business-rule-review`** strictly scoped to the branch diff (`origin/dev...HEAD` / `dev...HEAD`, or `<base>...HEAD` if branched from another integration branch — never the whole repository) and resolve all findings until **0 misplaced business rules** remain.
+1. **`business-rule-review` Review:** Whenever touching backend, domain, application, repository, or SQL code (for example, `com.sierradata.backend`, or client code introducing domain logic), run **`business-rule-review`** (launching the subagent with `model: "gemini-4-hydrogen-medium"` when available) strictly scoped to the branch diff (`origin/dev...HEAD` / `dev...HEAD`, or `<base>...HEAD` if branched from another integration branch — never the whole repository) and resolve all findings until **0 misplaced business rules** remain.
 2. **Re-Verify After Fixes:** Re-run **only** the tests covering files modified by review-gate fixes, alongside `npx eslint <fixed-files>` (or `yarn lint-v2`) and `yarn check-v2-strict` when backend files changed, so the final commit is green without re-running unrelated suites.
 
 ## 4. Draft PR & Handoff

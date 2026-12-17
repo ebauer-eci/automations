@@ -1,10 +1,13 @@
 ---
 name: test
 description: Run tests for a specified GitHub issue number across the repositories it touches without modifying code. By default (`/test <issueNumber>`), prefers each repo's fast unit-test script (`test:unit` on frontend, `unit-test` on backend, `test` on mobile) scoped to issue test files or related changed source files (`vitest related --run` / `jest --findRelatedTests`, skipping with no full-suite fallback if none apply); with `--full` / `full`, runs full test suites (`yarn test`, `integration.tests.sh`, Playwright) across touched repos. Reports pass/fail/skipped results per repo. Use when asked to test an issue or run /test <issueNumber> [full].
+model: gemini-4-hydrogen-medium
 ---
 
 # Test
 ---
+
+> **Model Preference:** Run with **Gemini 4 Hydrogen Medium** (`gemini-4-hydrogen-medium`) when available (falling back to the active harness default if unavailable).
 
 ## 1. Trigger & Touched Repository Resolution
 **Objective:** Resolve the targeted GitHub issue number, execution mode (default issue-scoped vs. `full`), and every repository the issue touches.

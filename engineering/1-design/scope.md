@@ -1,6 +1,8 @@
 # Scope
 ---
 
+> **Model Preference:** Run with **Gemini 4 Hydrogen Medium** (`gemini-4-hydrogen-medium`) when available (falling back to the active harness default if unavailable).
+
 ## 1. Issue Intake, Invocation & Sizing Assessment
 **Objective:** Resolve the targeted GitHub issue, capture its metadata and technical reality, and determine whether it is already right-sized or overscoped.
 

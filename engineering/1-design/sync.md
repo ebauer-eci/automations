@@ -1,6 +1,8 @@
 # Sync
 ---
 
+> **Model Preference:** Run with **Gemini 4 Hydrogen Medium** (`gemini-4-hydrogen-medium`) when available (falling back to the active harness default if unavailable).
+
 ## 1. User Resolution & Issue Discovery
 **Objective:** Identify the current GitHub user and resolve which assigned open issues have `Implementation Plan` comments to import or refresh.
 

@@ -1,10 +1,13 @@
 ---
 name: spec-revision
 description: Revise or correct an existing specification and its companion decisions file ("/spec-revision 6595 <correction>" or "/spec-revision <spec-path> <correction>"), decide whether /grill-with-docs needs to re-run (stopping with Round 1's ❓ Qn + ➡️ frontier when running as a background worker without direct user chat), update the spec and decisions files, re-verify spec-rules and spec-review, and sync any already-published to-spec secret GitHub Gists and 1.) Design issue body. Use when revising, correcting, or amending a settled spec.
+model: gemini-4-hydrogen-medium
 ---
 
 # Spec Revision
 ---
+
+> **Model Preference:** Run with **Gemini 4 Hydrogen Medium** (`gemini-4-hydrogen-medium`) when available (falling back to the active harness default if unavailable).
 
 ## 1. Revision Intake & Baseline Loading
 **Objective:** Load the existing specification, its companion decisions file, and verified codebase context before deciding how the requested correction must be processed.

@@ -2,7 +2,10 @@
 name: to-spec
 description: "Turn the current conversation (or settled /spec session) into a spec and companion decisions record, archive the original issue description, full spec, and decisions file as secret GitHub Gists when targeting a GitHub issue (updating the issue body with the 1.) Design checklist linking [Specification](...) / [Decisions](...) and non-implementation spec sections), or output the spec and decisions record in chat: no interview, just synthesis of what you've already discussed."
 disable-model-invocation: true
+model: gemini-4-hydrogen-medium
 ---
+
+> **Model Preference:** Run with **Gemini 4 Hydrogen Medium** (`gemini-4-hydrogen-medium`) when available (falling back to the active harness default if unavailable).
 
 This skill takes the current conversation context and codebase understanding and produces a spec. Do **NOT** interview the user; just synthesize what you already know.
 

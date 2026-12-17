@@ -1,6 +1,8 @@
 # Spec
 ---
 
+> **Model Preference:** Run with **Gemini 4 Hydrogen Medium** (`gemini-4-hydrogen-medium`) when available (falling back to the active harness default if unavailable); pass `model: "gemini-4-hydrogen-medium"` when launching fact-lookup subagents.
+
 ## 1. Trigger, Input Mode & Context Intake
 **Objective:** Accept either a GitHub issue reference or a plain-text prompt and assemble the initial specification context before starting `/grill-with-docs`.
 
@@ -19,7 +21,7 @@
 **Objective:** Gather verifiable facts from affected repositories and existing domain documentation before asking the user any questions.
 
 ### Execution Procedure:
-1. **Lookup Facts Yourself (`grilling` Discipline):** Never ask the user for facts that exist in the codebase, schemas, or existing docs. Inspect relevant workspace repositories (`sqlgen`, `com.sierradata.backend`, `com.sierradata.frontend`, `com.sierradata.mobile`, ignoring `nodeskeleton`)—or the active repository—via sub-agents or file-search/read tools before framing Round 1.
+1. **Lookup Facts Yourself (`grilling` Discipline):** Never ask the user for facts that exist in the codebase, schemas, or existing docs. Inspect relevant workspace repositories (`sqlgen`, `com.sierradata.backend`, `com.sierradata.frontend`, `com.sierradata.mobile`, ignoring `nodeskeleton`)—or the active repository—via sub-agents (passing `model: "gemini-4-hydrogen-medium"` when available) or file-search/read tools before framing Round 1.
 2. **Locate Existing Domain Docs (`domain-modeling` Convention):**
    - Check affected target repositories for existing `GLOSSARY.md`, `GLOSSARY-MAP.md`, and `docs/adr/` files so existing ubiquitous language and prior ADRs constrain the session.
    - Follow lazy creation rules: do **not** pre-create empty `GLOSSARY.md` or `docs/adr/` directories; create them only in the target repository (or context directory per `GLOSSARY-MAP.md`) when the first term resolves or the first qualifying ADR is accepted.

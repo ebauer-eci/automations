@@ -1,6 +1,8 @@
 # Spec Skills
 ---
 
+> **Model Preference:** Run with **Gemini 4 Hydrogen Medium** (`gemini-4-hydrogen-medium`) when available (falling back to the active harness default if unavailable).
+
 ## 1: Ambiguity and Placeholder Scanning
 **Objective:** Ensure the specification meets Definition of Ready standards before plan generation begins.
 

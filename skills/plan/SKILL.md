@@ -1,10 +1,13 @@
 ---
 name: plan
 description: Author implementation plans for a specified GitHub assignment number or the past week's assignments using project rules and skills (plan-rules, plan-review, spec-rules, spec-review), publish each plan as a secret GitHub Gist and link that gist in a concise GitHub issue comment headed with "Implementation Plan" (updating any existing plan gist/comment rather than posting the full plan inline) plus the issue description's "1.) Design" checklist, sync it into the Bolt Enterprise Cursor project, and apply Ready/Incomplete labels and project tags from the analysis verdict. Use when asked to plan an issue, plan the week's assignments, or generate and publish an Implementation Plan.
+model: gemini-4-hydrogen-medium
 ---
 
 # Plan
 ---
+
+> **Model Preference:** Run with **Gemini 4 Hydrogen Medium** (`gemini-4-hydrogen-medium`) when available (falling back to the active harness default if unavailable).
 
 ## 1. Assignment Intake & Scope Resolution
 **Objective:** Resolve which GitHub assignments need implementation plans.
