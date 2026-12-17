@@ -44,9 +44,9 @@ model: gemini-4-hydrogen-medium
    *(In harnesses with a native `Skill` tool, you may also invoke `grilling` and `domain-modeling`; in Cursor, reading these files directly is mandatory.)*
 2. **Run Round-by-Round Grilling (`grilling`):**
    - Seed the **design tree** with the fetched GitHub issue context (title, body, comments) or plain-text brief and your verified codebase facts.
-   - Ask only the current **frontier** of unsettled decisions in each round using `grilling`'s exact `❓ **Qn** - **<title>**: ...` and `➡️ <recommended answer>` format (worded so `"yes"` accepts your recommendation), then **wait for the user's answers** before advancing.
+   - Ask only the current **frontier** of unsettled decisions in each round using `grilling`'s interactive `AskQuestion` form (stable `Qn`, recommended option first, custom answers allowed), then **wait for the user's answers** before advancing.
    - **Decision Capture:** Track every `/grill` (`/grill-with-docs`) question encountered (`❓ Qn`) and its settled answer across rounds so they can be written into the companion decisions file (`issue-<number>-decisions.md` / `<slug>-decisions.md`) once `/grill-with-docs` completes.
-   - **Guardrail:** Do not write a spec file or emit `[GAP-*]` placeholders before completing `/grill-with-docs`. If running as a background worker without direct user chat, stop after Step 2 and return Round 1's `❓ Qn` + `➡️` frontier to the coordinator/user.
+   - **Guardrail:** Do not write a spec file or emit `[GAP-*]` placeholders before completing `/grill-with-docs`. Without direct user chat, stop at Round 1 and send the coordinator the form-ready frontier per `grilling`. Repeat at each unanswered decision or confirmation; wait for the user's actual answers.
 3. **Model & Document Inline (`domain-modeling`):**
    - Challenge terms that conflict with `GLOSSARY.md`, sharpen overloaded or vague terms, and cross-reference terminology against real code.
    - Stress-test domain boundaries with concrete edge-case scenarios.
@@ -63,7 +63,7 @@ model: gemini-4-hydrogen-medium
 **Objective:** Once shared understanding is confirmed, synthesize the settled specification via `to-spec` (updating the target GitHub issue or outputting in chat) without premature code edits or unrequested implementation plans.
 
 ### Execution Procedure:
-1. **Confirm Readiness for Spec Generation:** Continue grilling rounds until the design-tree frontier is empty and the user explicitly confirms they have reached shared understanding and are ready for the spec to be generated.
+1. **Confirm Readiness for Spec Generation:** Once the design-tree frontier is empty, use a separate `AskQuestion` confirmation (proceed or revisit) and wait for the user to explicitly confirm shared understanding and readiness to generate the spec.
 2. **Invoke `to-spec` as the Final Step:** Read and follow `../to-spec/SKILL.md`, passing along the full session context (every `/grill` question encountered and its settled answer, `GLOSSARY.md` vocabulary, created/consulted `docs/adr/` files, and `spec-rules` alignment) plus the target GitHub issue reference (`<owner>/<repo>#<number>`) if one was supplied:
    - Propose and confirm the testing **seam(s)** with the user per `to-spec` Step 2 before emitting the full spec and decisions file.
    - **Companion Decisions File:** Forming a spec always creates a companion **decisions** file matching the repo's naming convention alongside the spec file (`issue-<number>-decisions.md` alongside `issue-<number>-spec.md` for GitHub issues, or `<slug>-decisions.md` alongside `<slug>-spec.md` when writing local files in plain-text mode; e.g., `docs/issue-<number>-decisions.md` alongside `docs/issue-<number>-spec.md` in `docs/`) that records every `/grill` (`/grill-with-docs`) question encountered and its settled answer in forming the spec.

@@ -10,21 +10,11 @@ Interview the user relentlessly until you reach a shared understanding. Map this
 
 Work the tree in **rounds**. The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Ask the whole frontier in one round: number each question and give your recommended answer. Then wait for the user's answers before the next round.
 
-Format a round like so:
+### Interactive decisions
 
-```
-❓ **Q1** - **<question title>**: <question body, might be multiple paragraphs, including multiple choices>
-
-➡️ <your recommended answer>
-
----
-
-❓ **Q2** - **<question title>**: <question body, might be multiple paragraphs, including multiple choices>
-
-➡️ <your recommended answer>
-```
-
-Word each question so "yes" accepts your recommended answer.
+- Use `AskQuestion` (or the host's equivalent interactive form) for decisions and confirmations. Briefly explain the evidence first. Give each question a stable `Qn` across rounds, state the trade-off, and offer at least two meaningful choices. Put your recommendation first, labeled `(Recommended)`. Allow a custom answer via the form's built-in **Other**. Use multi-select only for compatible choices.
+- Background workers without direct user chat: stop at the first unanswered round or confirmation. Send the coordinator the IDs, prompts, trade-offs, options, recommendation and selection mode. The coordinator presents the form and returns the user's answers by ID before work resumes.
+- Only when the user-facing host lacks a suitable form, use numbered text (`❓ Qn`, choices, `➡️` recommendation) and invite a custom reply. Record the actual selection or custom answer separately from the recommendation. Skipped, dismissed or ambiguous answers remain open.
 
 Each round the user answers reshapes the tree: settled decisions push the frontier outward and unblock questions that depended on them. Recompute the frontier and ask the next round. A question whose answer depends on another question still open in this round belongs to a _later_ round, not this one.
 

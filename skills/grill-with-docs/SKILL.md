@@ -21,5 +21,5 @@ Load and follow **both** the `grilling` and `domain-modeling` skills before aski
 ## Execution Discipline
 
 Run both disciplines together throughout the session:
-1. **Interview (`grilling`):** Map decisions as a design tree, look up codebase facts yourself instead of asking the user, ask only the current frontier of unsettled decisions per round using numbered `❓ **Qn**` questions with `➡️` recommended answers, and wait for the user's reply before advancing.
+1. **Interview (`grilling`):** Map decisions as a design tree, look up codebase facts yourself instead of asking the user, ask only the current frontier of unsettled decisions per round using `grilling`'s interactive `AskQuestion` form and background handoff rules, and wait for the user's reply before advancing.
 2. **Model & Document (`domain-modeling`):** Challenge inconsistent or vague terminology, test boundaries with concrete edge-case scenarios, update `GLOSSARY.md` inline the moment a term resolves (using `GLOSSARY-FORMAT.md`, lazily created, zero implementation details), and offer ADRs under `docs/adr/` (using `ADR-FORMAT.md`) only when all three ADR gates pass.

@@ -32,8 +32,8 @@
 2. **Execute `/grill-with-docs` When `Path A` Applies:**
    - Read and follow `../grill-with-docs/SKILL.md`, `../grilling/SKILL.md`, `../domain-modeling/SKILL.md`, `../domain-modeling/GLOSSARY-FORMAT.md`, and `../domain-modeling/ADR-FORMAT.md`, and align checks with `rules/spec-rules.mdc` / `../spec-review/SKILL.md`.
    - Seed the **design tree** with the existing spec, existing decisions file, verified codebase facts, and the requested correction, highlighting which prior `/grill` decisions are reopened or invalidated.
-   - Ask only the current unsettled **frontier** in `grilling`'s exact `❓ **Qn** - **<title>**: ...` and `➡️ <recommended answer>` format (worded so `"yes"` accepts your recommendation), updating `GLOSSARY.md` and qualifying `docs/adr/` files inline as terms or architectural decisions settle.
-   - **Guardrail:** Do not write or overwrite the spec file, decisions file, or secret gists—and do not emit `[GAP-*]` placeholders—before completing `/grill-with-docs`. If running as a background worker without direct user chat, stop after framing Round 1 and return Round 1's `❓ Qn` + `➡️` frontier to the coordinator/user.
+   - Ask only the current unsettled **frontier** using `grilling`'s interactive `AskQuestion` form (stable `Qn`, recommended option first, custom answers allowed), updating `GLOSSARY.md` and qualifying `docs/adr/` files inline as terms or architectural decisions settle.
+   - **Guardrail:** Do not write or overwrite the spec file, decisions file, or secret gists—and do not emit `[GAP-*]` placeholders—before completing `/grill-with-docs`. Without direct user chat, stop at Round 1 and send the coordinator the form-ready frontier per `grilling`. Repeat at each unanswered decision or confirmation; wait for the user's actual answers.
 
 ## 3. Spec & Decisions Update + `spec-rules` / `spec-review` Verification
 **Objective:** Apply the settled revision cleanly to both the specification and decisions file, then re-verify full Definition of Ready compliance.
