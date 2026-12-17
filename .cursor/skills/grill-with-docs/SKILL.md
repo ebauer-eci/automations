@@ -2,7 +2,10 @@
 name: grill-with-docs
 description: A relentless interview to sharpen a plan or design, which also creates docs (ADR's and glossary) as we go.
 disable-model-invocation: true
+model: gemini-4-hydrogen-medium
 ---
+
+> **Model Preference:** Run with **Gemini 4 Hydrogen Medium** (`gemini-4-hydrogen-medium`) when available (falling back to the active harness default if unavailable).
 
 Load and follow **both** the `grilling` and `domain-modeling` skills before asking your first question. Do not guess their behavior or run an unstructured interview.
 

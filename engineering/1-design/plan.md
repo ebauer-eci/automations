@@ -1,6 +1,8 @@
 # Plan
 ---
 
+> **Model Preference:** Run with **Gemini 4 Hydrogen Medium** (`gemini-4-hydrogen-medium`) when available (falling back to the active harness default if unavailable).
+
 ## 1. Assignment Intake & Scope Resolution
 **Objective:** Resolve which GitHub assignments need implementation plans.
 

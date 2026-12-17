@@ -1,10 +1,13 @@
 ---
 name: sync
 description: Pull in the latest Implementation Plan comments from open GitHub issues assigned to the current user (or a specific issue via "/sync <issueNumber>"), save/refresh the plan files, evaluate each plan against plan-rules and plan-review, sync For Review tasks and readiness tags without duplicates, and report synced plans with their review verdicts. Use when asked to sync plans, run /sync, or run /sync <issueNumber>.
+model: gemini-4-hydrogen-medium
 ---
 
 # Sync
 ---
+
+> **Model Preference:** Run with **Gemini 4 Hydrogen Medium** (`gemini-4-hydrogen-medium`) when available (falling back to the active harness default if unavailable).
 
 ## 1. User Resolution & Issue Discovery
 **Objective:** Identify the current GitHub user and resolve which assigned open issues have `Implementation Plan` comments to import or refresh.

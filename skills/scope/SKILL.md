@@ -1,10 +1,13 @@
 ---
 name: scope
 description: Evaluate and scope an individual GitHub issue (e.g., "/scope 6484" or "scope <issueNumber>"); if overscoped, decompose it into right-sized, independent child sub-issues that isolate blockers, copy parent assignees and area/product labels, link sub-issues and post a parent summary comment, generate an Implementation Plan for each child using spec-rules, spec-review, plan-rules, plan-review, and plan, publish each plan as a secret GitHub Gist linked in an Implementation Plan issue comment, and apply Ready or Incomplete labels; if already right-sized, hand off directly to planning without unnecessary splitting. Use when asked to scope an issue, run /scope <issueNumber>, or break down an overscoped assignment.
+model: gemini-4-hydrogen-medium
 ---
 
 # Scope
 ---
+
+> **Model Preference:** Run with **Gemini 4 Hydrogen Medium** (`gemini-4-hydrogen-medium`) when available (falling back to the active harness default if unavailable).
 
 ## 1. Issue Intake, Invocation & Sizing Assessment
 **Objective:** Resolve the targeted GitHub issue, capture its metadata and technical reality, and determine whether it is already right-sized or overscoped.
