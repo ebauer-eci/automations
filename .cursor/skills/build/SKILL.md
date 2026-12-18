@@ -1,6 +1,6 @@
 ---
 name: build
-description: Build a Ready implementation plan (/build <issueNumber>) on feature/ branches or re-run /grill-with-docs and revise the existing spec before fixing feedback (/build rework <issueNumber(s)>) on rework/ branches, enforcing repo architecture rules, running file-scoped tests and lint, passing the mandatory pre-PR business-rule-review gate (when touching backend/domain/SQL), and opening Draft PR(s).
+description: Build a Ready implementation plan (/build <issueNumber>) on feature/ branches or re-run /grill-with-docs and revise the existing spec before fixing feedback (/build rework <issueNumber(s)>) by updating existing open PR branch(es) (or opening new feature/ Draft PR(s) when none exist or prior PRs are already merged), enforcing repo architecture rules, running file-scoped tests and lint, passing the mandatory pre-PR business-rule-review gate (when touching backend/domain/SQL), and opening or updating Draft PR(s).
 model: gemini-4-hydrogen-medium
 ---
 
@@ -15,7 +15,7 @@ model: gemini-4-hydrogen-medium
 ### Execution Procedure:
 1. **Trigger & Mode Selection:**
    - **Standard Build Mode:** `/build <issueNumber>`, `build <issueNumber>`, or `build <plan>` (implements a `Ready` plan on `feature/`).
-   - **Rework Mode:** `/build rework <issueNumber(s)>`, `/build rework #<issueNumber>`, `/build rework 6483 6484`, `/build rework #6483, #6484`, or `build rework <owner>/<repo>#<issueNumber>` (addresses post-build/QA rework feedback on `rework/`).
+   - **Rework Mode:** `/build rework <issueNumber(s)>`, `/build rework #<issueNumber>`, `/build rework 6483 6484`, `/build rework #6483, #6484`, or `build rework <owner>/<repo>#<issueNumber>` (addresses post-build/QA rework feedback by updating existing open PR branch(es) associated with the issue, or falling back to new `feature/` Draft PR(s) when a repo has no open PR or its prior PR is already merged).
    - Default repository when only issue numbers are provided: `sierradata/com.sierradata.frontend`.
 2. **Pre-Flight in Standard Build Mode (`/build <issueNumber>`):**
    - Locate the synced plan in the **Bolt Enterprise** project store (`docs/issue-<N>-plan.md`) or the corresponding GitHub `Implementation Plan` comment (fetching the linked secret GitHub Gist via `gh gist view <gistId-or-url> --raw` when the comment links a gist, and keeping `docs/`, gist, and comment in parity if updated).
@@ -31,14 +31,15 @@ model: gemini-4-hydrogen-medium
    - **Re-run `/grill-with-docs` for each new feedback round**, even for local fixes. Follow `../spec-revision/SKILL.md` Path A (never Path B) and `../grill-with-docs/SKILL.md` (`grilling` + `domain-modeling`). Compare the design, plan and feedback with verified code. Reopen only affected decisions, update glossary/ADRs per the skill, ask the current `❓ Qn` questions with `➡️` recommendations and wait for answers each round. Without direct chat, return Round 1 to the coordinator and stop. Require explicit user confirmation of the settled scope and any changed test seams (`to-spec` Step 2) before writing the revision or implementing fixes.
    - **Append to `## Revisions` in the existing spec** (create the heading once). Add a chronological entry linking the feedback comments to findings, confirmed clarifications and rationale, affected `[REQ-*]`, expected behavior and regression criteria. Preserve prior entries. Follow `spec-revision` §3 to reconcile affected sections, record every new question and answer in the companion decisions file without erasing superseded answers, and run `spec-rules` and `spec-review` on the full revised spec.
    - **Sync before coding.** Follow `spec-revision` §4 and `to-spec` delivery rules. Keep local copies in parity. For published specs update the secret `Specification` and `Decisions` gists in place (secret replacements only if needed), preserve `Request` and the `Implementation Plan` checklist line, and refresh `1.) Design` links and issue prose including `Revisions`. Keep implementation/testing details in `Implementation Decisions` and `Testing Decisions`, excluded from the issue body. Do not publish local-only specs.
-   - **Revalidate before branching.** A spec change makes the downstream plan `Stale`. Stop for failed spec review, sync errors or unresolved blockers. If the plan is stale, run `/plan <N>` against the revision. Require a fresh `Ready` review before coding. On resume, reuse an already confirmed revision for unchanged feedback and decisions; verify parity and readiness without appending again. Every issue in a grouped branch must pass.
-4. **Resolve Repos, Base Branches & Branch Creation:**
+   - **Revalidate before branching.** A spec change makes the downstream plan `Stale`. Stop for failed spec review, sync errors or unresolved blockers. If the plan is stale, run `/plan <N>` against the revision. Require a fresh `Ready` review before coding. On resume, reuse an already confirmed revision for unchanged feedback and decisions; verify parity and readiness without appending again. Every issue sharing a branch/PR must pass.
+4. **Resolve Repos, Base Branches & Branch Setup:**
    - Identify every target repository and the execution/merge order (for example, `com.sierradata.backend` before `com.sierradata.frontend` / `com.sierradata.mobile`, ignoring `nodeskeleton`).
-   - Determine the base branch for each repo (`dev`, repo default/integration branch, or a stacked parent PR's `feature/...` branch when building on an unmerged upstream PR).
+   - Determine the base branch for each repo (`dev`, repo default/integration branch, or a stacked parent PR's `feature/...` branch when building on an unmerged upstream PR in Standard Build Mode).
    - **Standard Build Mode:** Create and check out `feature/<short-slug>` (for example, `feature/issue-<N>-<short-slug>`) off the resolved base branch.
-   - **Rework Mode:**
-     - For a single issue or independent issues: create and check out `rework/<issue-number>-<short-slug>` (and a separate Draft PR) per issue off `dev` / the resolved integration branch.
-     - For multiple issues with overlapping changes in the same repo: group them onto `rework/<issue1>-<issue2>` (or `rework/<primary-issue>-and-more` when three or more issues overlap) off `dev` / the resolved integration branch, and open a combined Draft PR referencing all grouped issues.
+   - **Rework Mode (Modify Existing Open PRs First; Never Stack `rework/` PRs):**
+     - For each target repository, inspect open PRs associated with the issue(s) (via linked PRs on the issue, PRs referencing `#<N>`, or open PRs in the repo).
+     - **Existing open PR found:** Fetch and check out that existing open PR's `head.ref` branch (pulling latest remote commits first) and apply rework commits directly to it — do **not** create a `rework/...` branch or open a stacked rework PR on top of an open PR.
+     - **Edge cases — merged PR or repo with no open PR for the issue:** If the issue's prior PR in a repo is already merged, or if the rework touches a repository that does not yet have an open PR for the issue, fall back to creating and checking out a new `feature/<short-slug>` branch (for example, `feature/issue-<N>-<short-slug>`, or `feature/issues-<N1>-<N2>-<short-slug>` when multiple overlapping issues share a new branch) off `dev` / the resolved integration branch and opening a new Draft PR for that repo.
    - **Never** commit directly to `dev` and **never** use a `cursor/` branch prefix.
 
 ## 2. Implementation & Local Verification
@@ -64,7 +65,7 @@ model: gemini-4-hydrogen-medium
    - Fix every test, typecheck, and lint failure before proceeding.
 
 ## 3. Standard Pre-PR Review Gate (Mandatory)
-**Objective:** Pass the clean-architecture review gate against the branch diff before opening a Draft PR.
+**Objective:** Pass the clean-architecture review gate against the branch diff before opening or updating a PR.
 
 ### Execution Procedure:
 For rework, check the diff and tests against each issue's `Revisions` and updated acceptance criteria. Pass the revised spec and decisions to applicable reviewers as context, keeping review scoped to the diff.
@@ -72,18 +73,19 @@ For rework, check the diff and tests against each issue's `Revisions` and update
 1. **`business-rule-review` Review:** Whenever touching backend, domain, application, repository, or SQL code (for example, `com.sierradata.backend`, or client code introducing domain logic), run **`business-rule-review`** (launching the subagent with `model: "gemini-4-hydrogen-medium"` when available) strictly scoped to the branch diff (`origin/dev...HEAD` / `dev...HEAD`, or `<base>...HEAD` if branched from another integration branch — never the whole repository) and resolve all findings until **0 misplaced business rules** remain.
 2. **Re-Verify After Fixes:** Re-run **only** the tests covering files modified by review-gate fixes, alongside `npx eslint <fixed-files>` (or `yarn lint-v2`) and `yarn check-v2-strict` when backend files changed, so the final commit is green without re-running unrelated suites.
 
-## 4. Draft PR & Handoff
-**Objective:** Publish clean, traceable Draft PR(s) and deliver a complete execution summary.
+## 4. PR Publication / Update & Handoff
+**Objective:** Publish or update clean, traceable PR(s) and deliver a complete execution summary.
 
 ### Execution Procedure:
-1. **Commit & Push:** Commit all verified changes on the `feature/...` or `rework/...` branch with clear commit messages and push to `origin` (`timeout 180s git push -u origin <branch>`).
+1. **Commit & Push:** Commit all verified changes on the target branch (the `feature/...` branch in Standard Build Mode or fallback Rework Mode, or the existing open PR's head branch in Rework Mode) with clear commit messages and push to `origin` (`timeout 180s git push -u origin <branch>`).
    - **`com.sierradata.frontend` Pre-Push Hook:** `com.sierradata.frontend` runs `.husky/pre-push` (full `vitest run`) automatically on `git push`. Always run `git push` with a bounded shell timeout (e.g., `timeout 180s git push -u origin <branch>`) and enforce a **2-attempt retry cap** if the pre-push hook hangs or fails before escalating.
-2. **Open Draft PR(s):**
-   - Create each PR as a **Draft PR** (`draft: true`) by default targeting `dev` (or the resolved base/parent PR branch, setting `stack_on` when stacked).
+2. **Open or Update PR(s):**
+   - **Standard Build Mode & Rework Fallback (no open PR / prior PR already merged):** Create each new PR as a **Draft PR** (`draft: true`) by default targeting `dev` (or the resolved base/parent PR branch, setting `stack_on` when stacked in Standard Build Mode).
+   - **Rework Mode (existing open PR):** Push rework commits directly to the existing open PR's branch (do **not** open a new stacked PR) and update the existing PR's description/checklist as needed to append/refresh the rework summary while preserving human edits and existing issue links.
    - Link every covered source issue in the PR description per repository conventions (for example, `Part of sierradata/com.sierradata.frontend#<N>` or `Fixes sierradata/<repo>#<N>`).
-   - In **Rework Mode**, also include the per-issue **Requested Fixes**, **Why Each Was Missed** (including any out-of-scope callouts), and **Fix Details** in the PR description.
+   - In **Rework Mode**, include the per-issue **Requested Fixes**, **Why Each Was Missed** (including any out-of-scope callouts), and **Fix Details** in the updated or newly created PR description.
 3. **Final Handoff Report:** Report the following clearly in the final summary:
-   - Draft PR URL(s), target repo(s), branch name(s), and final commit SHA(s).
+   - Updated or newly created Draft PR URL(s), target repo(s), branch name(s), and final commit SHA(s).
    - In **Rework Mode**, the per-issue rework summary (requested fixes, why each was missed / out-of-scope notes, and fix details).
    - Test, typecheck, and lint summary (exact commands run and pass/fail results).
    - Review-gate summary covering **`business-rule-review`** outcome (when applicable).

@@ -12,7 +12,7 @@
    - *(Note on built-in `/review` collision: Cursor ships a built-in `~/.cursor/skills-cursor/review/SKILL.md` that prompts for Bugbot vs. Security Review when invoked as bare `/review`. Pass `<issueNumber>`—or invoke in natural language like `review 6585`—to run both `bugbot` and `security-review` for the issue.)*
 2. **Resolve Touched Repositories & Branches / PRs:**
    - Inspect the GitHub issue body, comments (`Implementation Plan` and any linked plan gist), and linked PRs, plus local workspace repositories under `~/projects/com.sierradata/*` (ignoring `nodeskeleton` and non-git directories).
-   - Identify every touched repository and its active branch for `#<N>` (for example, `feature/*<N>*`, `rework/<N>*`, or the linked PR's `head.ref`).
+   - Identify every touched repository and its active branch for `#<N>` (for example, `feature/*<N>*` or the linked PR's `head.ref`).
    - Confirm the target branch is checked out (or fetch and inspect `origin/dev...HEAD` / `dev...HEAD` against the repo's integration branch) without modifying unrelated working trees.
 
 ## 2. Scoped `bugbot` & `security-review` Execution
