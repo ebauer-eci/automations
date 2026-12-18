@@ -1,6 +1,6 @@
 ---
 name: build
-description: Build a Ready implementation plan (/build <issueNumber>) on feature/ branches or address rework feedback (/build rework <issueNumber(s)>) on rework/ branches, enforcing repo architecture rules, running file-scoped tests and lint, passing the mandatory pre-PR business-rule-review gate (when touching backend/domain/SQL), and opening Draft PR(s).
+description: Build a Ready implementation plan (/build <issueNumber>) on feature/ branches or re-run /grill-with-docs and revise the existing spec before fixing feedback (/build rework <issueNumber(s)>) on rework/ branches, enforcing repo architecture rules, running file-scoped tests and lint, passing the mandatory pre-PR business-rule-review gate (when touching backend/domain/SQL), and opening Draft PR(s).
 model: gemini-4-hydrogen-medium
 ---
 
@@ -26,7 +26,12 @@ model: gemini-4-hydrogen-medium
    - For each issue, fetch the GitHub issue (title, body, labels, linked PRs/branches, and all comments), load its `Implementation Plan` (fetching any linked secret GitHub Gist via `gh gist view`) and/or synced `docs/issue-<N>-plan.md`, and read the rework feedback comment(s) (QA findings, tester notes, or reviewer checklists). If no rework feedback is present on an issue, **stop and surface that clearly** for that issue before editing code.
    - Before implementing, write a clear, per-issue plain-English summary covering:
      - **Requested Fixes:** An itemized list of every fix requested in that issue's rework feedback.
-     - **Why Each Was Missed:** A plain-language explanation for each item (for example: *missed requirement*, *edge case*, *wrong assumption*, or explicitly ***out of scope*** relative to the original `Implementation Plan` — calling out out-of-scope items clearly while still implementing them).
+     - **Why Each Was Missed:** Explain each miss (for example: *missed requirement*, *edge case*, *wrong assumption*, or explicitly ***out of scope*** relative to the original `Implementation Plan`).
+   - **Load the existing design.** Read the full `Specification` and companion `Decisions` from the issue's `1.) Design` secret gists or local `docs/issue-<N>-spec.md` and `docs/issue-<N>-decisions.md`. Read the linked `Request`, relevant glossary, ADRs and contracts. The issue body alone omits design details. Stop for missing or conflicting source material rather than reconstructing it.
+   - **Re-run `/grill-with-docs` for each new feedback round**, even for local fixes. Follow `../spec-revision/SKILL.md` Path A (never Path B) and `../grill-with-docs/SKILL.md` (`grilling` + `domain-modeling`). Compare the design, plan and feedback with verified code. Reopen only affected decisions, update glossary/ADRs per the skill, ask the current `❓ Qn` questions with `➡️` recommendations and wait for answers each round. Without direct chat, return Round 1 to the coordinator and stop. Require explicit user confirmation of the settled scope and any changed test seams (`to-spec` Step 2) before writing the revision or implementing fixes.
+   - **Append to `## Revisions` in the existing spec** (create the heading once). Add a chronological entry linking the feedback comments to findings, confirmed clarifications and rationale, affected `[REQ-*]`, expected behavior and regression criteria. Preserve prior entries. Follow `spec-revision` §3 to reconcile affected sections, record every new question and answer in the companion decisions file without erasing superseded answers, and run `spec-rules` and `spec-review` on the full revised spec.
+   - **Sync before coding.** Follow `spec-revision` §4 and `to-spec` delivery rules. Keep local copies in parity. For published specs update the secret `Specification` and `Decisions` gists in place (secret replacements only if needed), preserve `Request` and the `Implementation Plan` checklist line, and refresh `1.) Design` links and issue prose including `Revisions`. Keep implementation/testing details in `Implementation Decisions` and `Testing Decisions`, excluded from the issue body. Do not publish local-only specs.
+   - **Revalidate before branching.** A spec change makes the downstream plan `Stale`. Stop for failed spec review, sync errors or unresolved blockers. If the plan is stale, run `/plan <N>` against the revision. Require a fresh `Ready` review before coding. On resume, reuse an already confirmed revision for unchanged feedback and decisions; verify parity and readiness without appending again. Every issue in a grouped branch must pass.
 4. **Resolve Repos, Base Branches & Branch Creation:**
    - Identify every target repository and the execution/merge order (for example, `com.sierradata.backend` before `com.sierradata.frontend` / `com.sierradata.mobile`, ignoring `nodeskeleton`).
    - Determine the base branch for each repo (`dev`, repo default/integration branch, or a stacked parent PR's `feature/...` branch when building on an unmerged upstream PR).
@@ -42,13 +47,13 @@ model: gemini-4-hydrogen-medium
 ### Execution Procedure:
 1. **Execute in Dependency Order:**
    - **Standard Build Mode:** Implement `[TASK-01..N]` sequentially or in strict dependency order, verifying each task's acceptance criteria and producer/consumer contracts against the real codebases.
-   - **Rework Mode:** Address every requested fix (including clearly noted out-of-scope items) in backend/shared contracts before client UI, verifying each fix against the real codebase and original `[REQ-*]` / `[TASK-*]` behavior so no existing functionality regresses.
+   - **Rework Mode:** Use the revised spec (including `Revisions`), decisions and refreshed plan to implement all confirmed fixes, including those outside the original scope. Update backend/shared contracts before client UI and preserve unaffected `[REQ-*]` / `[TASK-*]` behavior.
    - **No Per-Task Full Suites:** Do **not** re-run full test suites or full-repo lint after each individual task in this step; run file-scoped checks once per repository in Step 3 below (leaving full regression and E2E suites to CI unless explicitly requested).
 2. **Enforce Repository Rules:**
    - In **`com.sierradata.backend`**: follow `.cursor/rules/` and `.cursor/skills/v2-endpoint/SKILL.md` — keep all domain allowlists, invariants, validation rules, default status initialization, and state transitions in `domain2`/`domain` (never in `application2`/`application` use cases); keep `Pg*Repository` classes thin (scoped SQL + 1:1 reconstitution, `SystemStatusMapper`, `PgAuditedWriter`); never encode domain fallback heuristics in `Pg*Queries` SQL projections; use `z.strictObject` DTOs and co-located `*ResponseMapper`s; never cite `SQL-Generator` paths in code, comments, tests, or docs.
    - In **`com.sierradata.frontend` / `com.sierradata.mobile`**: adhere to each repo's `.cursor/rules/`, keep authoritative business rules on the backend, and match verified API contracts.
 3. **Add/Update Tests & Run File-Scoped Checks:**
-   - Add or update automated tests covering new behavior, rework fixes, and edge cases.
+   - Add or update automated tests covering new behavior, rework fixes, and edge cases. For rework, cover each revision's regression criteria at the seams specified in the revised `Testing Decisions`.
    - Run **file-scoped** unit tests and changed-file linting once per touched repository before moving to review gates (never run bare `yarn test` on frontend/backend, full E2E suites, or full-repo `eslint .` during `/build` unless explicitly requested).
    - **Changed-File Filtering & Scoped Selection:** Pass **explicit test files first** when tests were created or modified. Before passing source files to `--findRelatedTests` / `vitest related`, filter `<changed-files>` to exclude non-code files (docs, JSON/YAML config, lockfiles, assets) and wide `index.js` barrel re-exports; allow `--passWithNoTests` only on ad-hoc related-test runs (never when explicit test files are expected to run).
    - **Non-Interactive, Fail-Fast & Force-Exit Commands (Bounded Timeouts — `timeout 90s` unit / `timeout 180s` targeted integration):**
@@ -62,6 +67,8 @@ model: gemini-4-hydrogen-medium
 **Objective:** Pass the clean-architecture review gate against the branch diff before opening a Draft PR.
 
 ### Execution Procedure:
+For rework, check the diff and tests against each issue's `Revisions` and updated acceptance criteria. Pass the revised spec and decisions to applicable reviewers as context, keeping review scoped to the diff.
+
 1. **`business-rule-review` Review:** Whenever touching backend, domain, application, repository, or SQL code (for example, `com.sierradata.backend`, or client code introducing domain logic), run **`business-rule-review`** (launching the subagent with `model: "gemini-4-hydrogen-medium"` when available) strictly scoped to the branch diff (`origin/dev...HEAD` / `dev...HEAD`, or `<base>...HEAD` if branched from another integration branch — never the whole repository) and resolve all findings until **0 misplaced business rules** remain.
 2. **Re-Verify After Fixes:** Re-run **only** the tests covering files modified by review-gate fixes, alongside `npx eslint <fixed-files>` (or `yarn lint-v2`) and `yarn check-v2-strict` when backend files changed, so the final commit is green without re-running unrelated suites.
 
