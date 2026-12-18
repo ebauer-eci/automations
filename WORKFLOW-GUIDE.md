@@ -32,8 +32,8 @@ Every feature or bug fix moves through the same predictable sequence:
   5. Review & Decisions ─▶ Resolve any [GAP-*] or ADR blockers (see PLAN-REVIEW-GUIDE.md),
         │                  then re-run /plan <N> (or /sync <N>) until Ready
         ▼
-  6. /build <N>        ──▶ Creates feature/ branches, implements tasks in order,
-     (or /build rework <N...>)  runs tests + business-rule-review, and opens Draft PR(s)
+  6. /build <N>        ──▶ Implements on feature/, tests, reviews and opens Draft PR(s)
+     /build rework <N...>  ─▶ /grill-with-docs → Revisions → Ready plan → fixes on rework/
         │
         ▼
   7. /review <N>       ──▶ Runs diff-scoped bugbot + security-review for #<N>
@@ -116,7 +116,8 @@ You do not always have to start at Step 1. Pick your entry point based on where 
   - Resolves target repositories and merge/wave order, creates `feature/<short-slug>` off `dev` (or a stacked parent PR branch), implements `[TASK-01..N]`, runs bounded, non-interactive, fail-fast file-scoped unit tests (`timeout 90s` unit / `timeout 180s` targeted integration, explicit `<test-files>` first, filtering non-code files and wide `index.js` barrels before `--findRelatedTests` / `vitest related`, `--passWithNoTests` on ad-hoc related runs only; `--watchAll=false --bail=1 --forceExit` on Jest via `yarn unit-test -- ...` on backend — never bare `npx jest --findRelatedTests` — or `yarn test`/`npx jest` on mobile; `--bail=1` on frontend Vitest) and changed-file lint once per repo, triages hangs with `timeout 30s npx jest --runInBand --detectOpenHandles <file>` (or `yarn unit-test -- ...`) to fix leaked timers/clients (2-attempt retry cap), passes **`business-rule-review`** (for backend/domain/SQL), and opens **Draft PR(s)** (pushing with a bounded timeout and 2-attempt retry cap since `com.sierradata.frontend`'s `.husky/pre-push` hook runs full `vitest run` on `git push`).
 - **Rework (`/build rework <issues>`):**
   - Parses and deduplicates one or more issue numbers (`/build rework 6585` or `/build rework 6483 6484`), loads each issue, its `Implementation Plan`, and its rework feedback comment(s).
-  - Writes a per-issue plain-English summary of **Requested Fixes** and **Why Each Was Missed** (including explicitly **out-of-scope** items while still implementing them).
+  - Summarizes **Requested Fixes** and **Why Each Was Missed**, including original scope exclusions. Re-runs `/grill-with-docs` per issue against the existing spec, decisions, docs, plan and feedback. Waits for user confirmation before appending findings and clarifications to `## Revisions` and recording answers in the companion decisions file.
+  - Reviews and syncs the revised spec per `/spec-revision` (including published secret gists and issue body). Refreshes the `Stale` plan via `/plan <N>` and requires `Ready` before branching. Uses the revised spec for fixes, regression tests and diff review.
   - Creates `rework/<issue-number>-<short-slug>` per independent issue (or grouped `rework/<issue1>-<issue2>` / `rework/<primary-issue>-and-more` for overlapping changes) off `dev`, implements fixes + tests using the same bounded fail-fast checks, hang triage, and push timeout guards, passes **`business-rule-review`** strictly scoped to `origin/dev...HEAD` / `dev...HEAD`, and opens **Draft PR(s)** with the summary and fix details.
 
 ### Step 7: `/review <issueNumber>` — Run `bugbot` & `security-review` for an Issue
@@ -150,7 +151,7 @@ You do not always have to start at Step 1. Pick your entry point based on where 
 | Plan is **`Ready with Proposed Defaults`** | Confirm or override `[GAP-*]` defaults → `/plan <issue>` *(if overridden)* | Locks in defaults before coding; if all defaults are confirmed, proceed to `/build`. |
 | Plan was modified after approval (**`Stale`**) or failed structural checks (**`Not Ready`**) | `/plan <issue>` | Regenerates and re-reviews the full plan against current requirements. |
 | Plan is labeled **`Ready`** and prerequisites/earlier Waves have landed | `/build <issue>` | Implements tasks on `feature/` branches, passes tests and `business-rule-review`, and opens Draft PR(s). |
-| Issue(s) have QA or review rework feedback comments | `/build rework <issues>` | Summarizes per-issue requested fixes & why each was missed (including out-of-scope items), fixes on `rework/<issue>` (or grouped `rework/<issue1>-<issue2>`), passes `business-rule-review`, and opens Draft PR(s). |
+| Issue(s) have QA or review rework feedback comments | `/build rework <issues>` | Re-runs `/grill-with-docs`, appends `Revisions` to each existing spec, refreshes plans to `Ready`, then implements, tests and reviews fixes on `rework/` branches and opens Draft PR(s). |
 | You want to run `bugbot` and `security-review` for an issue | `/review <issueNumber>` | Runs diff-scoped `bugbot` and `security-review` (`origin/dev...HEAD` / `dev...HEAD`) across touched repos. |
 | Issue has active `feature/`/`rework/` branches/PRs and you want fast issue-scoped unit tests | `/test <issue>` | Runs `test:unit` / `unit-test` / `test` on issue test files (or `vitest related` / `jest --findRelatedTests` on changed source files); skips repos with no testable files instead of running full suites. |
 | Issue has active `feature/`/`rework/` branches/PRs and you want full-suite regression coverage | `/test <issue> --full` | Runs full test suites (`yarn test`, `integration.tests.sh`, Playwright) in every qualifying repo touched by the issue (`full` or `--full`). |
