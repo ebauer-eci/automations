@@ -23,7 +23,7 @@ This skill takes the current conversation context and codebase understanding and
      - A **seam** is the public observable boundary or interface where behavior can be verified without reaching into internals (for example, an API endpoint, a use-case/application boundary, or a rendered screen/component).
      - Prefer **existing seams** over new ones, pick the **highest practical seam** that covers the behavior, and aim for as few seams across the codebase as possible (**the ideal number is one**).
      - For each proposed seam, include a one-line note on **what it catches** and **what it misses**.
-   - **Pause and check with the user that these seams match their expectations** before writing the full spec.
+   - **Pause for explicit approval** via `AskQuestion` (accept the proposed seams or revise them). Follow only the **Interactive decisions** section of `../grilling/SKILL.md` for custom answers, coordinator handoff and fallback. Wait for confirmation before writing or publishing; do not start a new interview.
 
 3. **Write & Deliver the Spec and Decisions File:**
    - Synthesize the full spec using `<spec-template>` below (preserving all settled decisions without adding unconfirmed requirements) **and** synthesize the companion **decisions** document using `<decisions-template>` below, recording every `/grill` (`/grill-with-docs`) question encountered and its settled answer in forming the spec (or, for standalone `/to-spec` without `/grill`, every design question/decision settled in the conversation).
