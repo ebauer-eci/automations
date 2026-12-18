@@ -33,7 +33,7 @@ Every feature or bug fix moves through the same predictable sequence:
         │                  then re-run /plan <N> (or /sync <N>) until Ready
         ▼
   6. /build <N>        ──▶ Implements on feature/, tests, reviews and opens Draft PR(s)
-     /build rework <N...>  ─▶ /grill-with-docs → Revisions → Ready plan → fixes on rework/
+     /build rework <N...>  ─▶ /grill-with-docs → Revisions → Ready plan → updates open PR(s) (or new feature/ Draft PR)
         │
         ▼
   7. /review <N>       ──▶ Runs diff-scoped bugbot + security-review for #<N>
@@ -118,12 +118,12 @@ You do not always have to start at Step 1. Pick your entry point based on where 
   - Parses and deduplicates one or more issue numbers (`/build rework 6585` or `/build rework 6483 6484`), loads each issue, its `Implementation Plan`, and its rework feedback comment(s).
   - Summarizes **Requested Fixes** and **Why Each Was Missed**, including original scope exclusions. Re-runs `/grill-with-docs` per issue against the existing spec, decisions, docs, plan and feedback. Waits for user confirmation before appending findings and clarifications to `## Revisions` and recording answers in the companion decisions file.
   - Reviews and syncs the revised spec per `/spec-revision` (including published secret gists and issue body). Refreshes the `Stale` plan via `/plan <N>` and requires `Ready` before branching. Uses the revised spec for fixes, regression tests and diff review.
-  - Creates `rework/<issue-number>-<short-slug>` per independent issue (or grouped `rework/<issue1>-<issue2>` / `rework/<primary-issue>-and-more` for overlapping changes) off `dev`, implements fixes + tests using the same bounded fail-fast checks, hang triage, and push timeout guards, passes **`business-rule-review`** strictly scoped to `origin/dev...HEAD` / `dev...HEAD`, and opens **Draft PR(s)** with the summary and fix details.
+  - Checks out each existing open PR branch associated with the issue (never creating `rework/` branches or stacked rework PRs over open PRs; falling back to a new `feature/<short-slug>` branch off `dev` and a new Draft PR only if a prior PR is already merged or the rework touches a repo without an open PR for the issue), implements fixes + tests using the same bounded fail-fast checks, hang triage, and push timeout guards, passes **`business-rule-review`** strictly scoped to `origin/dev...HEAD` / `dev...HEAD`, pushes commits directly to the open PR branch(es), and updates the PR description/checklist (or opens the fallback Draft PR) with the rework summary and fix details.
 
 ### Step 7: `/review <issueNumber>` — Run `bugbot` & `security-review` for an Issue
 - **Input:** An issue number or reference (`/review 6585`, `/review #6585`, or `review sierradata/com.sierradata.frontend#6585`).
 - **What it does:**
-  1. Resolves touched workspace repositories (`~/projects/com.sierradata/*`) and the issue's active `feature/` or `rework/` branch/PR.
+  1. Resolves touched workspace repositories (`~/projects/com.sierradata/*`) and the issue's active `feature/` branch or linked PR.
   2. Runs **`bugbot`** and **`security-review`** strictly scoped to `origin/dev...HEAD` / `dev...HEAD` (never the whole repository) and reports findings per repo.
 - *(Note: Because Cursor has a built-in `~/.cursor/skills-cursor/review/SKILL.md` that prompts for Bugbot vs. Security Review on bare `/review`, pass `<issueNumber>` to run both for the issue.)*
 
@@ -151,7 +151,7 @@ You do not always have to start at Step 1. Pick your entry point based on where 
 | Plan is **`Ready with Proposed Defaults`** | Confirm or override `[GAP-*]` defaults → `/plan <issue>` *(if overridden)* | Locks in defaults before coding; if all defaults are confirmed, proceed to `/build`. |
 | Plan was modified after approval (**`Stale`**) or failed structural checks (**`Not Ready`**) | `/plan <issue>` | Regenerates and re-reviews the full plan against current requirements. |
 | Plan is labeled **`Ready`** and prerequisites/earlier Waves have landed | `/build <issue>` | Implements tasks on `feature/` branches, passes tests and `business-rule-review`, and opens Draft PR(s). |
-| Issue(s) have QA or review rework feedback comments | `/build rework <issues>` | Re-runs `/grill-with-docs`, appends `Revisions` to each existing spec, refreshes plans to `Ready`, then implements, tests and reviews fixes on `rework/` branches and opens Draft PR(s). |
+| Issue(s) have QA or review rework feedback comments | `/build rework <issues>` | Re-runs `/grill-with-docs`, appends `Revisions` to each existing spec, refreshes plans to `Ready`, then implements, tests and reviews fixes directly on the existing open PR branch(es) and updates the PR(s) (falling back to new `feature/` Draft PR(s) if no open PR exists or prior PRs are already merged). |
 | You want to run `bugbot` and `security-review` for an issue | `/review <issueNumber>` | Runs diff-scoped `bugbot` and `security-review` (`origin/dev...HEAD` / `dev...HEAD`) across touched repos. |
-| Issue has active `feature/`/`rework/` branches/PRs and you want fast issue-scoped unit tests | `/test <issue>` | Runs `test:unit` / `unit-test` / `test` on issue test files (or `vitest related` / `jest --findRelatedTests` on changed source files); skips repos with no testable files instead of running full suites. |
-| Issue has active `feature/`/`rework/` branches/PRs and you want full-suite regression coverage | `/test <issue> --full` | Runs full test suites (`yarn test`, `integration.tests.sh`, Playwright) in every qualifying repo touched by the issue (`full` or `--full`). |
+| Issue has active `feature/` branches or linked PRs and you want fast issue-scoped unit tests | `/test <issue>` | Runs `test:unit` / `unit-test` / `test` on issue test files (or `vitest related` / `jest --findRelatedTests` on changed source files); skips repos with no testable files instead of running full suites. |
+| Issue has active `feature/` branches or linked PRs and you want full-suite regression coverage | `/test <issue> --full` | Runs full test suites (`yarn test`, `integration.tests.sh`, Playwright) in every qualifying repo touched by the issue (`full` or `--full`). |

@@ -20,7 +20,7 @@ model: gemini-4-hydrogen-medium
 2. **Resolve Touched Repositories:** Identify every repository associated with the issue by checking:
    - The GitHub issue body, comments (including `Implementation Plan` and any linked plan gist), or synced `docs/issue-<N>-plan.md` (`Target Repositories`).
    - Linked Pull Requests or branches referencing `#<N>`.
-   - Local workspace repositories with checked-out or matching `feature/*<N>*` / `rework/*<N>*` branches (ignoring retired repositories such as `nodeskeleton`).
+   - Local workspace repositories with checked-out or matching `feature/*<N>*` branches (ignoring retired repositories such as `nodeskeleton`).
 
 ## 2. Test Runner & Scope Resolution
 **Objective:** Select the appropriate test script per repository and resolve the exact scoped vs. full command.
@@ -37,7 +37,7 @@ model: gemini-4-hydrogen-medium
      - Reserve full suites (`yarn test`, `integration.tests.sh`, and Playwright E2E) for `--full` / `full` (or CI).
      - Target every qualifying touched repository that defines `"test"` (or `"test:unit"` / `"unit-test"` / `"integration-test"` when `"test"` is absent) and run the full suite with no file filter. If a touched repository has no runnable test scripts, skip it and record it under **Skipped**.
 2. **Default Mode Scope Resolution (`<base>...HEAD`) & `<changed-files>` Filtering:**
-   - Inspect the issue's linked Pull Requests, commits, or `feature/*<N>*` / `rework/*<N>*` branch diff against its base branch (`<base>...HEAD`) to collect both issue-created/modified test files and changed source files.
+   - Inspect the issue's linked Pull Requests, commits, or `feature/*<N>*` branch diff against its base branch (`<base>...HEAD`) to collect both issue-created/modified test files and changed source files.
    - **Explicit Test Files First:** When issue test files exist, pass those explicit `<test-files>` directly to the resolved unit script (`timeout 90s yarn test:unit --bail=1 <test-files>` on frontend, `timeout 90s yarn unit-test -- --watchAll=false --bail=1 --forceExit <test-files>` on backend, or `timeout 90s yarn test --watchAll=false --bail=1 --forceExit <test-files>` on mobile) — do **not** pass `--passWithNoTests` when explicit test files are expected to run.
    - **Filtered Related Tests (When Only Source Files Changed):** Before invoking `--findRelatedTests` / `vitest related`, filter `<changed-files>` to skip non-code files (docs, JSON/YAML config, lockfiles, assets) and wide `index.js` barrel re-exports, then run `timeout 90s npx vitest related --run --bail=1 <changed-src-files>` (frontend), `timeout 90s yarn unit-test -- --watchAll=false --bail=1 --forceExit --findRelatedTests <changed-src-files>` (backend — never bare `npx jest --findRelatedTests`), or `timeout 90s npx jest --watchAll=false --bail=1 --forceExit --findRelatedTests <changed-src-files>` (mobile). Allow `--passWithNoTests` on ad-hoc related-test runs only.
    - **No Full-Suite Fallback:** If no issue test files or testable source files remain after filtering in a qualifying repository (or the runner finds no related tests), **do not** fall back to running the full suite; skip that repository and record it under **Skipped** (`no issue-specific or related test files to run`).
